@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models import (
     MealPlanEntry,
+    Memory,
     Recipe,
     RecipeIngredient,
     Routine,
@@ -19,7 +20,6 @@ from app.models import (
     Tag,
     Task,
     User,
-    Memory,
 )
 
 MAX_REPEAT_DAYS = 366

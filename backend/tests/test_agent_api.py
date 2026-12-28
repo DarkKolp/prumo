@@ -131,7 +131,8 @@ def test_conversation_is_kept_in_postgres(client, use_model, engine):
         with ConnectionPool(url, min_size=1, kwargs=options) as pool:
             saver = PostgresSaver(pool)
             saver.setup()
-            app.dependency_overrides[get_checkpointer] = lambda: saver
+            # Só é chamado dentro desta volta do ciclo, com o saver certo.
+            app.dependency_overrides[get_checkpointer] = lambda: saver  # noqa: B023
             assert say(client, text, conversation).status_code == 200
     assert model.history == ["Primeira", "Um.", "Segunda"]
 

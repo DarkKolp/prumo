@@ -1,16 +1,16 @@
 from datetime import date
 
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import ToolMessage, trim_messages
 from langchain_core.tools import tool
-from langgraph.graph import StateGraph, MessagesState, START
+from langchain_openai import ChatOpenAI
+from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
+from app import services
+from app.agent import tools
 from app.agent.llm import OPENROUTER_URL
 from app.agent.memory import memory_text
 from app.config import settings
-from app.agent import tools
-from app import services
 
 # Mensagens enviadas ao modelo em cada pedido. A conversa guardada não tem este limite.
 MAX_HISTORY = 50

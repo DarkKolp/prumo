@@ -1,13 +1,13 @@
 import uuid
-from datetime import date, time, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     CheckConstraint,
     Column,
+    DateTime,
     ForeignKey,
     Table,
     UniqueConstraint,
-    DateTime,
     func,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship

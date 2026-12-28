@@ -194,7 +194,7 @@ def test_delete_a_task_with_tags_keeps_the_tag(session, alice, space_id):
 def test_delete_following_removes_this_and_later_but_keeps_earlier(
     session, alice, space_id
 ):
-    first, second, third, fourth = make_series(session, alice.id, space_id)
+    first, second, third, _fourth = make_series(session, alice.id, space_id)
 
     services.delete_task(session, alice.id, third.id, scope="following")
 
