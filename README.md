@@ -1,7 +1,8 @@
 # Prumo
 
-**Plan tomorrow tonight.** A personal planner for tasks, routines and a shared home
-(shopping list, recipes, weekly menu), with an AI agent built into the site.
+**Plan tomorrow tonight.** A personal planner for tasks, routines, habits and a shared home
+(shopping list, recipes, weekly menu), with an AI agent you can ask to add tasks and
+shopping for you.
 
 > *Prumo* is Portuguese for a plumb line; *ter prumo* means to be balanced and steady.
 > The repository is still called `to-do-assistant`.
@@ -14,26 +15,43 @@ and to understand every piece of it. It is a work in progress.
 | | Phase | What it delivers |
 |---|---|---|
 | ✅ | API + Postgres | Tasks per day, tags, repeat by weekday, edit/delete one or following |
-| ✅ | Planning page | Evening planning and today's view, served by the API |
-| ✅ | Accounts and spaces | Login, a private "Personal" space and a shared "Home" space |
-| ⏳ | Deploy | VPS, Docker Compose, HTTPS, CI/CD |
-| ⏳ | Habits and dashboard | Daily habits with counts, performance rings, charts, in-app alerts |
-| ⏳ | Home | Shopping list, recipes, weekly menu, "ingredient still to buy" alert |
-| ⏳ | AI agent | Chat in the site; hand-written tool-calling loop first, then LangGraph, with evals |
+| ✅ | Planning page | Today's view, week strip and calendar, served by the API |
+| ✅ | Accounts and spaces | Login, a private personal space and shared spaces such as a home |
+| ✅ | Routines and habits | Step-by-step routines, daily habits with counts, progress rings |
+| ✅ | Home | Shopping list, recipes, weekly menu, "ingredient still to buy" alert |
+| ✅ | AI agent | Chat in the site, tools, lasting memory, conversations kept in Postgres |
+| ⏳ | Agent evals | A test set of real requests, scored against the real model |
+| ⏳ | Deploy | VPS, Docker Compose, HTTPS |
 
 ## What works today
 
+**Tasks**
 - Tasks belong to a day. Mark them done, or move them to tomorrow.
+- Repeat a task on chosen weekdays until a date, then edit or delete just one or that one
+  and the later ones.
+- Tags, unique per space.
+
+**Routines and habits**
+- Routines are a list of steps for the day or the week.
+- Habits have a daily target and a `+` / `−` count.
+
+**Home**
+- A shared shopping list that does not repeat a product still to be bought.
+- Recipes with ingredients, and a weekly menu for lunch and dinner.
+- An alert for ingredients this week's menu needs that are still unbought on the list.
+
+**Spaces**
+- Every person has a private "Pessoal" space and can create shared spaces (such as
+  "Casa") and add people by email from their profile.
 - Login with Supabase Auth (invite only). The API verifies the JWT with the project's
   public key.
-- Every person has a private "Pessoal" space and can create shared spaces (such as
-  "Casa") and add people by email from their profile. Tasks and tags belong to a space.
-- Tags (many-to-many, unique per space).
-- Repeat a task on chosen weekdays until a date. Each day gets its own copy, linked by a
-  `series_id`, so each day has its own checkbox.
-- Edit or delete with `scope=one` (this task) or `scope=following` (this one and the
-  later ones in the same series).
-- A plain HTML/CSS/JS page that talks to the API with `fetch`.
+
+**AI agent**
+- It can list, create and complete tasks, add products to the shopping list, and save
+  lasting facts or preferences ("Não como carne").
+- It decides whether "buy..." is a shopping item or a task, and is told to ask when it
+  cannot tell.
+- It cannot yet edit, move or delete tasks, or see routines, habits, recipes or the menu.
 
 ## Stack
 
@@ -43,10 +61,12 @@ and to understand every piece of it. It is a work in progress.
 - **PostgreSQL 17** in Docker Compose (development and tests)
 - **pytest**, running against a real Postgres database
 - Frontend: plain HTML, CSS and JavaScript, no build step
+- **LangGraph** for the agent, with its Postgres checkpointer for conversations
+- **OpenRouter** for the LLM; model, temperature and tools are set in `app/agent/agents.toml`
+- **Langfuse** for agent traces (optional)
+- **GitHub Actions** running the tests
 
-Planned: Supabase Postgres in production, OpenRouter for the LLMs (one config
-entry per agent, each with its own model and tools), LangGraph, Langfuse for traces and
-evals, a Hetzner VPS with Caddy, GitHub Actions.
+Planned: agent evals, a Hetzner VPS with Caddy, Supabase Postgres in production.
 
 ## Getting started
 
@@ -70,14 +90,19 @@ You need [uv](https://docs.astral.sh/uv/) and Docker.
    `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Keep sign-ups off: people
    are added to shared spaces by the email in their token.
 
-4. Install the dependencies and create the tables:
+4. To use the agent, put an [OpenRouter](https://openrouter.ai) key in
+   `OPENROUTER_API_KEY`. Without it, the rest of the app works and the chat answers 503.
+   The `LANGFUSE_*` keys are optional: without them, tracing is off, so remove the
+   example values.
+
+5. Install the dependencies and create the tables:
 
    ```bash
    uv sync
    uv run alembic upgrade head
    ```
 
-5. Run the app:
+6. Run the app:
 
    ```bash
    uv run uvicorn app.main:app --reload
@@ -94,7 +119,7 @@ uv run pytest
 
 The tests need Postgres running (step 2). They use their own database, `<your db>_test`,
 which is created automatically and rebuilt from the models on every run, so they never
-touch your real data.
+touch your real data. The model is replaced by a fake one, so no API key is needed.
 
 ## API
 
@@ -118,6 +143,19 @@ A space or task you are not a member of answers 404.
 | `POST` | `/tasks/{id}/move-to-tomorrow` | Move to the next day |
 | `GET` | `/tags?space_id=` | List the tags of a space |
 | `POST` | `/tags` | Create a tag (or return the existing one) |
+| `GET` / `POST` | `/routines` | List or create routines and habits |
+| `PATCH` / `DELETE` | `/routines/{id}` | Edit or delete a routine |
+| `POST` | `/routines/{id}/steps` | Add a step to a routine |
+| `POST` | `/routines/{id}/count` | Change a habit's count |
+| `GET` / `POST` | `/shopping` | List or add shopping items |
+| `PATCH` / `DELETE` | `/shopping/{id}` | Update or delete an item |
+| `POST` | `/shopping/clear-bought` | Clear the items already bought |
+| `GET` / `POST` | `/recipes` | List or create recipes |
+| `PUT` / `DELETE` | `/recipes/{id}` | Replace or delete a recipe |
+| `GET` / `PUT` | `/meal-plan` | Read the menu, or set a meal |
+| `DELETE` | `/meal-plan/{id}` | Remove a meal |
+| `GET` | `/meal-plan/missing` | Menu ingredients still unbought on the shopping list |
+| `POST` | `/agent/{name}/messages` | Send a message to an agent (today: `personal`) |
 
 ## Project layout
 
@@ -125,11 +163,18 @@ A space or task you are not a member of answers 404.
 app/
   main.py       endpoints (thin: validate, call the service, map errors to HTTP)
   auth.py       verifies the Supabase JWT (`current_user`)
-  services.py   business rules and permissions; the AI agent will call these same functions
+  services.py   business rules and permissions, shared by the endpoints and the agent
   models.py     SQLAlchemy models
   schemas.py    Pydantic request/response models
   config.py     settings from environment variables
   db.py         engine and one session per request
+  agent/        the AI agent
+    agents.toml   model, temperature and allowed tools per agent
+    prompts/      one system prompt per agent
+    graph.py      the LangGraph graph: model -> tools -> model
+    tools.py      what the agent can do, on top of services.py
+    checkpoint.py conversations kept in Postgres
+    loop.py       the first, hand-written version of the tool-calling loop
   static/       the web page
 alembic/        database migrations
 tests/          pytest suite (real Postgres, separate test database)
@@ -137,8 +182,12 @@ tests/          pytest suite (real Postgres, separate test database)
 
 ## Design notes
 
-- **Rules live in one place.** Endpoints and, later, the AI agent call the same service
-  functions. The agent never touches the database directly.
+- **Rules live in one place.** Endpoints and the AI agent's tools call the same service
+  functions, so the agent has exactly the permissions of the person talking to it.
+- **The agent only gets the tools its config lists.** Tool errors go back to the model, so
+  it can correct itself or say what failed.
+- **Conversations are tied to the login.** The conversation key includes the user id from
+  the token, so knowing a conversation's id is not enough to open it.
 - **Repetition by copies.** Repeating a task creates one row per day instead of computing
   occurrences on the fly. Each day keeps its own "done" state, and `series_id` links the
   copies for "edit/delete following".
