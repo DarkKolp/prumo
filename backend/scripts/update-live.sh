@@ -32,6 +32,6 @@ if pids=$(listening); then kill $pids; fi
 while listening > /dev/null; do sleep 1; done
 log="$HOME/Library/Logs/prumo-live.log"
 nohup uv run uvicorn app.main:app --port 8000 < /dev/null > "$log" 2>&1 &
-curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health \
+curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health \
   || { echo "A app não arrancou. Ver $log" >&2; exit 1; }
 echo "Feito: http://localhost:8000"
