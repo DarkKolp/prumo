@@ -1,3 +1,6 @@
+# Fixo: o volume dos dados chama-se <nome>_data_base. Sem isto, mudar o nome da pasta abria uma base vazia.
+name: to-do-assistant
+
 services:
   db:
     image: postgres:17
@@ -6,7 +9,8 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      # Só neste Mac: sem o 127.0.0.1, a porta ficava aberta a toda a rede.
+      - "127.0.0.1:5432:5432"
     volumes:
       - data_base:/var/lib/postgresql/data
 volumes:
