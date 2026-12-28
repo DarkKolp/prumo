@@ -111,6 +111,33 @@ You need [uv](https://docs.astral.sh/uv/) and Docker. Run every command from `ba
    - Page: <http://localhost:8000>
    - API docs: <http://localhost:8000/docs>
 
+### Keeping real data apart from development
+
+To use the app every day while changing it, keep two copies side by side:
+
+| Folder | Branch | Database | Port |
+|---|---|---|---|
+| `prumo/` | any | `prumo_dev` | 8001 |
+| `prumo-live/` | always `main` | your real one | 8000 |
+
+1. Clone the repo again as `prumo-live`, next to this folder, with its own `backend/.env`.
+   There, set `BACKUP_DIR` to an existing folder for the database backups.
+2. In this folder, create the development database, change the database name in
+   `DATABASE_URL` to `prumo_dev`, and create its tables:
+
+   ```bash
+   docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" prumo_dev'
+   uv run alembic upgrade head
+   uv run uvicorn app.main:app --reload --port 8001
+   ```
+
+3. After each merge, update the live copy (macOS). It backs up the database, pulls `main`,
+   installs, migrates and restarts the app, and stops at the first error:
+
+   ```bash
+   scripts/update-live.sh
+   ```
+
 ## Tests
 
 From `backend/`:
@@ -180,6 +207,7 @@ backend/
       loop.py       the first, hand-written version of the tool-calling loop
     static/       the web page
   alembic/        database migrations
+  scripts/        update-live.sh: updates the live copy after a merge
   tests/          pytest suite (real Postgres, separate test database)
   compose.yaml    Postgres for development and tests
 .github/        GitHub Actions: runs the tests
