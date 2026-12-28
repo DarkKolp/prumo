@@ -8,6 +8,9 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
 
     services:
       # O mesmo Postgres do compose.yaml. Os testes criam a base "<nome>_test" dentro dele.
