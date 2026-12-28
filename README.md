@@ -5,7 +5,6 @@
 shopping for you.
 
 > *Prumo* is Portuguese for a plumb line; *ter prumo* means to be balanced and steady.
-> The repository is still called `to-do-assistant`.
 
 This is a learning project: the goal is to build a backend and an AI agent end to end,
 and to understand every piece of it. It is a work in progress.
@@ -62,7 +61,7 @@ and to understand every piece of it. It is a work in progress.
 - **pytest**, running against a real Postgres database
 - Frontend: plain HTML, CSS and JavaScript, no build step
 - **LangGraph** for the agent, with its Postgres checkpointer for conversations
-- **OpenRouter** for the LLM; model, temperature and tools are set in `app/agent/agents.toml`
+- **OpenRouter** for the LLM; model, temperature and tools are set in `backend/app/agent/agents.toml`
 - **Langfuse** for agent traces (optional)
 - **GitHub Actions** running the tests
 
@@ -70,12 +69,13 @@ Planned: agent evals, a Hetzner VPS with Caddy, Supabase Postgres in production.
 
 ## Getting started
 
-You need [uv](https://docs.astral.sh/uv/) and Docker.
+You need [uv](https://docs.astral.sh/uv/) and Docker. Run every command from `backend/`.
 
 1. Create your `.env` from the example and fill in the values. `DATABASE_URL` must use
    the same user, password and database as the `POSTGRES_*` variables:
 
    ```bash
+   cd backend
    cp .env.example .env
    ```
 
@@ -112,6 +112,8 @@ You need [uv](https://docs.astral.sh/uv/) and Docker.
    - API docs: <http://localhost:8000/docs>
 
 ## Tests
+
+From `backend/`:
 
 ```bash
 uv run pytest
@@ -160,24 +162,27 @@ A space or task you are not a member of answers 404.
 ## Project layout
 
 ```
-app/
-  main.py       endpoints (thin: validate, call the service, map errors to HTTP)
-  auth.py       verifies the Supabase JWT (`current_user`)
-  services.py   business rules and permissions, shared by the endpoints and the agent
-  models.py     SQLAlchemy models
-  schemas.py    Pydantic request/response models
-  config.py     settings from environment variables
-  db.py         engine and one session per request
-  agent/        the AI agent
-    agents.toml   model, temperature and allowed tools per agent
-    prompts/      one system prompt per agent
-    graph.py      the LangGraph graph: model -> tools -> model
-    tools.py      what the agent can do, on top of services.py
-    checkpoint.py conversations kept in Postgres
-    loop.py       the first, hand-written version of the tool-calling loop
-  static/       the web page
-alembic/        database migrations
-tests/          pytest suite (real Postgres, separate test database)
+backend/
+  app/
+    main.py       endpoints (thin: validate, call the service, map errors to HTTP)
+    auth.py       verifies the Supabase JWT (`current_user`)
+    services.py   business rules and permissions, shared by the endpoints and the agent
+    models.py     SQLAlchemy models
+    schemas.py    Pydantic request/response models
+    config.py     settings from environment variables
+    db.py         engine and one session per request
+    agent/        the AI agent
+      agents.toml   model, temperature and allowed tools per agent
+      prompts/      one system prompt per agent
+      graph.py      the LangGraph graph: model -> tools -> model
+      tools.py      what the agent can do, on top of services.py
+      checkpoint.py conversations kept in Postgres
+      loop.py       the first, hand-written version of the tool-calling loop
+    static/       the web page
+  alembic/        database migrations
+  tests/          pytest suite (real Postgres, separate test database)
+  compose.yaml    Postgres for development and tests
+.github/        GitHub Actions: runs the tests
 ```
 
 ## Design notes
