@@ -63,7 +63,8 @@ and to understand every piece of it. It is a work in progress.
 - **LangGraph** for the agent, with its Postgres checkpointer for conversations
 - **OpenRouter** for the LLM; model, temperature and tools are set in `backend/app/agent/agents.toml`
 - **Langfuse** for agent traces (optional)
-- **GitHub Actions** running the tests
+- **ruff** (lint and formatting) and **ty** (types)
+- **GitHub Actions** running the checks and the tests
 
 Planned: agent evals, a Hetzner VPS with Caddy, Supabase Postgres in production.
 
@@ -138,9 +139,18 @@ To use the app every day while changing it, keep two copies side by side:
    scripts/update-live.sh
    ```
 
-## Tests
+## Checks and tests
 
-From `backend/`:
+From `backend/`, the fast checks (lint, formatting and types):
+
+```bash
+uv run ruff check . && uv run ruff format --check .
+uv run ty check app
+```
+
+`uv run ruff check --fix . && uv run ruff format .` fixes most of what ruff reports.
+
+Then the tests:
 
 ```bash
 uv run pytest
@@ -210,7 +220,7 @@ backend/
   scripts/        update-live.sh: updates the live copy after a merge
   tests/          pytest suite (real Postgres, separate test database)
   compose.yaml    Postgres for development and tests
-.github/        GitHub Actions: runs the tests
+.github/        GitHub Actions: runs the checks and the tests
 ```
 
 ## Design notes
