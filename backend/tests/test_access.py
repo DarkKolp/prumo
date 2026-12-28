@@ -67,7 +67,9 @@ def test_api_answers_404_for_someone_elses_space_and_task(client, session, bob):
     bobs = services.list_spaces(session, bob.id)[0].id
     task = services.create_task(session, bob.id, bobs, "Do bob", DAY)
 
-    assert client.get("/tasks", params={"space_id": bobs, "day": DAY}).status_code == 404
+    assert (
+        client.get("/tasks", params={"space_id": bobs, "day": DAY}).status_code == 404
+    )
     assert client.get("/tags", params={"space_id": bobs}).status_code == 404
     assert client.patch(f"/tasks/{task.id}", json={"title": "X"}).status_code == 404
     assert client.delete(f"/tasks/{task.id}").status_code == 404
@@ -158,7 +160,13 @@ def owned(session, alice, space_id):
     item = services.add_shopping_item(session, alice.id, space_id, "Leite")
     recipe = services.create_recipe(session, alice.id, space_id, "Sopa")
     meal = services.set_meal(session, alice.id, space_id, DAY, "lunch", text="Sopa")
-    return {"routine": routine.id, "habit": habit.id, "item": item.id, "recipe": recipe.id, "meal": meal.id}
+    return {
+        "routine": routine.id,
+        "habit": habit.id,
+        "item": item.id,
+        "recipe": recipe.id,
+        "meal": meal.id,
+    }
 
 
 @pytest.mark.parametrize(
@@ -168,11 +176,15 @@ def owned(session, alice, space_id):
         lambda s, u, space, o: services.create_routine(s, u, space, "X"),
         lambda s, u, space, o: services.update_routine(s, u, o["routine"], name="X"),
         lambda s, u, space, o: services.delete_routine(s, u, o["routine"]),
-        lambda s, u, space, o: services.add_routine_step(s, u, o["routine"], "X", DAY, DAY),
+        lambda s, u, space, o: services.add_routine_step(
+            s, u, o["routine"], "X", DAY, DAY
+        ),
         lambda s, u, space, o: services.add_to_count(s, u, o["habit"], DAY, 1),
         lambda s, u, space, o: services.list_shopping(s, u, space),
         lambda s, u, space, o: services.add_shopping_item(s, u, space, "X"),
-        lambda s, u, space, o: services.update_shopping_item(s, u, o["item"], bought=True),
+        lambda s, u, space, o: services.update_shopping_item(
+            s, u, o["item"], bought=True
+        ),
         lambda s, u, space, o: services.delete_shopping_item(s, u, o["item"]),
         lambda s, u, space, o: services.clear_bought(s, u, space),
         lambda s, u, space, o: services.list_recipes(s, u, space),
@@ -206,11 +218,19 @@ def owned(session, alice, space_id):
         "missing_for_menu",
     ],
 )
-def test_non_member_is_refused_on_routines_and_home(session, alice, bob, space_id, owned, call):
+def test_non_member_is_refused_on_routines_and_home(
+    session, alice, bob, space_id, owned, call
+):
     with pytest.raises(services.NotMemberError):
         call(session, bob.id, space_id, owned)
 
-    assert [r.name for r in services.list_routines(session, alice.id, space_id, DAY)] == ["Manhã", "Água"]
-    assert [i.bought for i in services.list_shopping(session, alice.id, space_id)] == [False]
-    assert [r.name for r in services.list_recipes(session, alice.id, space_id)] == ["Sopa"]
+    assert [
+        r.name for r in services.list_routines(session, alice.id, space_id, DAY)
+    ] == ["Manhã", "Água"]
+    assert [i.bought for i in services.list_shopping(session, alice.id, space_id)] == [
+        False
+    ]
+    assert [r.name for r in services.list_recipes(session, alice.id, space_id)] == [
+        "Sopa"
+    ]
     assert len(services.list_meal_plan(session, alice.id, space_id, DAY, DAY)) == 1

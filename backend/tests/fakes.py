@@ -10,7 +10,9 @@ def asks(*calls):
     """Uma resposta a pedir ferramentas: asks(("add_task", {...}), ...)."""
     return AIMessage(
         "",
-        tool_calls=[{"name": name, "args": args, "id": uuid.uuid4().hex} for name, args in calls],
+        tool_calls=[
+            {"name": name, "args": args, "id": uuid.uuid4().hex} for name, args in calls
+        ],
     )
 
 

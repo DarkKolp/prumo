@@ -18,12 +18,12 @@ from sqlalchemy.orm import Session
 from app.agent import loop
 from app.agent.checkpoint import checkpointer
 from app.agent.config import load_agents
+from app.agent.graph import build_graph
 from app.agent.llm import langfuse
 from app.auth import current_user
 from app.config import settings
 from app.db import get_session
 from app.models import User
-from app.agent.graph import build_graph
 
 # Lido no arranque: uma config inválida impede a app de arrancar (fail fast).
 AGENTS = load_agents(Path(__file__).parent / "agents.toml")
@@ -82,7 +82,8 @@ def send_message(
                     "callbacks": [CallbackHandler()],
                 }
                 result = graph.invoke(
-                    {"messages": [{"role": "user", "content": body.message}]}, config=config
+                    {"messages": [{"role": "user", "content": body.message}]},
+                    config=config,
                 )
                 reply = result["messages"][-1].content or loop.GAVE_UP
             except openai.APIError as error:

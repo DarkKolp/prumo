@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from datetime import time as clock  # `time` é também o nome de um argumento do add_task
 
+from openai.types.chat import ChatCompletionFunctionToolParam
 from sqlalchemy.orm import Session
 
 from app import services
@@ -20,7 +21,9 @@ def find_space(session: Session, user: User, name: str) -> int:
 def list_tasks(session: Session, user: User, space: str, day: str) -> list[dict]:
     """As tarefas de um espaço num dia. O `id` é o que o modelo usa no complete_task."""
     space_id = find_space(session, user, space)
-    tasks = services.list_tasks_by_day(session, user.id, space_id, date.fromisoformat(day))
+    tasks = services.list_tasks_by_day(
+        session, user.id, space_id, date.fromisoformat(day)
+    )
     return [
         {
             "id": task.id,
@@ -34,7 +37,12 @@ def list_tasks(session: Session, user: User, space: str, day: str) -> list[dict]
 
 
 def add_task(
-    session: Session, user: User, space: str, day: str, title: str, time: str | None = None
+    session: Session,
+    user: User,
+    space: str,
+    day: str,
+    title: str,
+    time: str | None = None,
 ) -> dict:
     """Cria uma tarefa (com hora, se o modelo a der) e devolve o que ficou guardado."""
     space_id = find_space(session, user, space)
@@ -83,7 +91,9 @@ def save_memory(session: Session, user: User, space: str, text: str) -> dict:
 MAX_ITEM_LENGTH = 80
 
 
-def add_shopping_items(session: Session, user: User, space: str, names: list[str]) -> dict:
+def add_shopping_items(
+    session: Session, user: User, space: str, names: list[str]
+) -> dict:
     """Junta produtos à lista de compras de um espaço partilhado.
     Valida tudo antes de gravar: ou entram todos, ou não entra nenhum."""
     space_id = find_space(session, user, space)
@@ -91,16 +101,22 @@ def add_shopping_items(session: Session, user: User, space: str, names: list[str
     shared = [s for s in services.list_spaces(session, user.id) if s.kind == "shared"]
     if space_id not in [s.id for s in shared]:
         available = ", ".join(s.name for s in shared) or "none"
-        raise ValueError(f"Only shared spaces have a shopping list. Available: {available}")
+        raise ValueError(
+            f"Only shared spaces have a shopping list. Available: {available}"
+        )
 
     names = [name.strip() for name in names]
     if not names or "" in names:
         raise ValueError("Give at least one product, and no empty names.")
     if any(len(name) > MAX_ITEM_LENGTH for name in names):
-        raise ValueError(f"Each product name can have at most {MAX_ITEM_LENGTH} characters.")
+        raise ValueError(
+            f"Each product name can have at most {MAX_ITEM_LENGTH} characters."
+        )
 
     # O serviço não repete o que já está por comprar: devolve o que já lá estava.
-    items = [services.add_shopping_item(session, user.id, space_id, name) for name in names]
+    items = [
+        services.add_shopping_item(session, user.id, space_id, name) for name in names
+    ]
     return {"on_the_list": [item.name for item in items]}
 
 
@@ -123,7 +139,7 @@ SPACE = {
 }
 DAY = {"type": "string", "description": "Day in YYYY-MM-DD format, e.g. 2026-12-15."}
 
-TOOL_SCHEMAS = [
+TOOL_SCHEMAS: list[ChatCompletionFunctionToolParam] = [
     {
         "type": "function",
         "function": {
@@ -167,7 +183,10 @@ TOOL_SCHEMAS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "task_id": {"type": "integer", "description": "The task id from list_tasks."},
+                    "task_id": {
+                        "type": "integer",
+                        "description": "The task id from list_tasks.",
+                    },
                 },
                 "required": ["task_id"],
             },

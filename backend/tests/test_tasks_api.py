@@ -1,5 +1,7 @@
 def test_create_task(client, space_id):
-    response = client.post("/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"})
+    response = client.post(
+        "/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"}
+    )
 
     assert response.status_code == 201
     assert response.json() == {
@@ -16,14 +18,20 @@ def test_create_task(client, space_id):
 
 
 def test_create_task_rejects_empty_title(client, space_id):
-    response = client.post("/tasks", json={"space_id": space_id, "title": "", "day": "2026-12-11"})
+    response = client.post(
+        "/tasks", json={"space_id": space_id, "title": "", "day": "2026-12-11"}
+    )
 
     assert response.status_code == 422
 
 
 def test_list_tasks_by_day(client, space_id):
-    client.post("/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"})
-    client.post("/tasks", json={"space_id": space_id, "title": "B", "day": "2026-12-12"})
+    client.post(
+        "/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"}
+    )
+    client.post(
+        "/tasks", json={"space_id": space_id, "title": "B", "day": "2026-12-12"}
+    )
 
     response = client.get("/tasks", params={"space_id": space_id, "day": "2026-12-11"})
 
@@ -36,7 +44,9 @@ def test_list_tasks_requires_day(client):
 
 
 def test_complete_task(client, space_id):
-    task_id = client.post("/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"}).json()["id"]
+    task_id = client.post(
+        "/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"}
+    ).json()["id"]
 
     response = client.post(f"/tasks/{task_id}/complete")
 
@@ -49,7 +59,9 @@ def test_complete_unknown_task_returns_404(client):
 
 
 def test_move_task_to_tomorrow(client, space_id):
-    task_id = client.post("/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"}).json()["id"]
+    task_id = client.post(
+        "/tasks", json={"space_id": space_id, "title": "A", "day": "2026-12-11"}
+    ).json()["id"]
 
     response = client.post(f"/tasks/{task_id}/move-to-tomorrow")
 

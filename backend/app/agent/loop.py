@@ -11,6 +11,7 @@ devolver. O ciclo, em cada volta:
 
 import json
 from datetime import date
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -47,8 +48,10 @@ def run_agent(
     conversation = [{"role": "system", "content": system}] + messages
 
     # O modelo só fica a saber das ferramentas que a config dá a este agente.
-    tools = [schema for schema in TOOL_SCHEMAS if schema["function"]["name"] in agent.tools]
-    options = {"tools": tools} if tools else {}
+    tools = [
+        schema for schema in TOOL_SCHEMAS if schema["function"]["name"] in agent.tools
+    ]
+    options: dict[str, Any] = {"tools": tools} if tools else {}
 
     for _ in range(MAX_ROUNDS):
         response = llm_client().chat.completions.create(
@@ -65,7 +68,9 @@ def run_agent(
         # a API exige que cada mensagem `tool` responda a um pedido que ficou para trás.
         conversation.append(message.model_dump(exclude_none=True))
         for call in message.tool_calls:
-            result = run_tool(agent, call.function.name, call.function.arguments, user, session)
+            result = run_tool(
+                agent, call.function.name, call.function.arguments, user, session
+            )
             conversation.append(
                 {
                     "role": "tool",
@@ -76,7 +81,9 @@ def run_agent(
     return GAVE_UP
 
 
-def run_tool(agent: AgentConfig, name: str, arguments: str, user: User, session: Session):
+def run_tool(
+    agent: AgentConfig, name: str, arguments: str, user: User, session: Session
+):
     """Corre uma ferramenta pedida pelo modelo e devolve o resultado.
 
     Os erros não rebentam o pedido: voltam ao modelo como {"error": ...}, para ele

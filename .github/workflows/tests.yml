@@ -1,4 +1,4 @@
-# Corre os testes a cada push e pull request, num Postgres só para o job.
+# Corre as verificações rápidas e os testes a cada push e pull request, num Postgres só para o job.
 name: tests
 
 on:
@@ -41,6 +41,16 @@ jobs:
 
       - name: Instalar dependências (as do uv.lock, sem as mudar)
         run: uv sync --locked
+
+      # Dentro deste job de propósito: a proteção da main só exige o check "pytest".
+      - name: Regras do código (ruff)
+        run: uv run ruff check .
+
+      - name: Formatação (ruff)
+        run: uv run ruff format --check .
+
+      - name: Tipos (ty)
+        run: uv run ty check app
 
       - name: Testes
         run: uv run pytest -q

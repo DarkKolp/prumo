@@ -36,7 +36,8 @@ def asks(*calls):
     message.model_dump = lambda exclude_none=True: {
         "role": "assistant",
         "tool_calls": [
-            {"id": c.id, "type": "function", "function": vars(c.function)} for c in tool_calls
+            {"id": c.id, "type": "function", "function": vars(c.function)}
+            for c in tool_calls
         ],
     }
     return message
@@ -62,7 +63,10 @@ class FakeModel:
 @pytest.fixture
 def agent():
     return AgentConfig(
-        model="test/model", prompt="You are a test.", tools=list(tools.TOOLS), temperature=0
+        model="test/model",
+        prompt="You are a test.",
+        tools=list(tools.TOOLS),
+        temperature=0,
     )
 
 
@@ -86,7 +90,12 @@ def test_tool_call_runs_the_service_and_the_model_sees_the_result(
     model = use(
         monkeypatch,
         FakeModel(
-            asks(("add_task", {"space": "pessoal", "day": TODAY, "title": "Comprar pilhas"})),
+            asks(
+                (
+                    "add_task",
+                    {"space": "pessoal", "day": TODAY, "title": "Comprar pilhas"},
+                )
+            ),
             text("Feito."),
         ),
     )
@@ -107,7 +116,10 @@ def test_only_the_agent_tools_are_offered_and_allowed(monkeypatch, alice, sessio
     agent = AgentConfig(model="m", prompt="p", tools=["list_tasks"], temperature=0)
     model = use(
         monkeypatch,
-        FakeModel(asks(("add_task", {"space": "Pessoal", "day": TODAY, "title": "x"})), text("ok")),
+        FakeModel(
+            asks(("add_task", {"space": "Pessoal", "day": TODAY, "title": "x"})),
+            text("ok"),
+        ),
     )
     loop.run_agent(agent, [{"role": "user", "content": "..."}], alice, session)
 
@@ -119,14 +131,22 @@ def test_only_the_agent_tools_are_offered_and_allowed(monkeypatch, alice, sessio
 @pytest.mark.parametrize(
     "args, error",
     [
-        ({"space": "casinha", "day": TODAY}, "Unknown space 'casinha'. Available: Pessoal"),
+        (
+            {"space": "casinha", "day": TODAY},
+            "Unknown space 'casinha'. Available: Pessoal",
+        ),
         ({"space": "Pessoal", "day": "amanhã"}, "Invalid isoformat string: 'amanhã'"),
         ({"space": "Pessoal"}, "missing 1 required positional argument: 'day'"),
     ],
 )
-def test_tool_errors_go_back_to_the_model(monkeypatch, agent, alice, session, args, error):
+def test_tool_errors_go_back_to_the_model(
+    monkeypatch, agent, alice, session, args, error
+):
     model = use(monkeypatch, FakeModel(asks(("list_tasks", args)), text("Desculpa.")))
-    assert loop.run_agent(agent, [{"role": "user", "content": "..."}], alice, session) == "Desculpa."
+    assert (
+        loop.run_agent(agent, [{"role": "user", "content": "..."}], alice, session)
+        == "Desculpa."
+    )
     assert error in model.tool_results()[0]["error"]
 
 
@@ -135,7 +155,10 @@ def test_someone_elses_task_is_not_found(monkeypatch, agent, alice, session):
     bob_space = services.list_spaces(session, bob.id)[0].id
     bob_task = services.create_task(session, bob.id, bob_space, "Do Bob", date.today())
 
-    model = use(monkeypatch, FakeModel(asks(("complete_task", {"task_id": bob_task.id})), text("?")))
+    model = use(
+        monkeypatch,
+        FakeModel(asks(("complete_task", {"task_id": bob_task.id})), text("?")),
+    )
     loop.run_agent(agent, [{"role": "user", "content": "..."}], alice, session)
 
     assert model.tool_results() == [{"error": "Not found."}]
@@ -144,7 +167,9 @@ def test_someone_elses_task_is_not_found(monkeypatch, agent, alice, session):
 
 
 def test_gives_up_after_max_rounds(monkeypatch, agent, alice, session):
-    endless = [asks(("list_tasks", {"space": "Pessoal", "day": TODAY}))] * loop.MAX_ROUNDS
+    endless = [
+        asks(("list_tasks", {"space": "Pessoal", "day": TODAY}))
+    ] * loop.MAX_ROUNDS
     model = use(monkeypatch, FakeModel(*endless))
     reply = loop.run_agent(agent, [{"role": "user", "content": "..."}], alice, session)
     assert reply == loop.GAVE_UP
@@ -152,7 +177,9 @@ def test_gives_up_after_max_rounds(monkeypatch, agent, alice, session):
 
 
 def test_add_task_with_time(alice, session):
-    task = tools.add_task(session, alice, "Pessoal", TODAY, "Deixar o carro a lavar", time="9:00")
+    task = tools.add_task(
+        session, alice, "Pessoal", TODAY, "Deixar o carro a lavar", time="9:00"
+    )
     assert task["time"] == "09:00"
     assert tools.list_tasks(session, alice, "Pessoal", TODAY)[0]["time"] == "09:00"
     with pytest.raises(ValueError):
@@ -160,7 +187,9 @@ def test_add_task_with_time(alice, session):
 
 
 def test_time_is_offered_but_optional():
-    add_task = next(s for s in tools.TOOL_SCHEMAS if s["function"]["name"] == "add_task")
+    add_task = next(
+        s for s in tools.TOOL_SCHEMAS if s["function"]["name"] == "add_task"
+    )
     parameters = add_task["function"]["parameters"]
     assert "time" in parameters["properties"]
     assert "time" not in parameters["required"]

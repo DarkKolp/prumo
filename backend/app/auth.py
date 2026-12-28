@@ -18,6 +18,8 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def _auth_url():
+    if not settings.supabase_url:
+        raise HTTPException(status_code=503, detail="Login por configurar")
     return f"{settings.supabase_url.rstrip('/')}/auth/v1"
 
 
@@ -44,8 +46,7 @@ def current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     session: Session = Depends(get_session),
 ) -> User:
-    if not settings.supabase_url:
-        raise HTTPException(status_code=503, detail="Login por configurar")
+    auth_url = _auth_url()
     if credentials is None:
         raise _unauthorized()
     token = credentials.credentials
@@ -56,7 +57,7 @@ def current_user(
             # Só algoritmos de chave pública: a lista nunca vem do próprio token.
             algorithms=["ES256", "RS256"],
             audience="authenticated",
-            issuer=_auth_url(),
+            issuer=auth_url,
             options={"require": ["exp", "sub", "aud", "iss"]},
         )
         user_id = uuid.UUID(claims["sub"])

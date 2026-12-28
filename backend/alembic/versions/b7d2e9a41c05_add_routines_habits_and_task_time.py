@@ -5,11 +5,11 @@ Revises: a1c4e7b20d93
 Create Date: 2026-12-13
 
 """
+
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b7d2e9a41c05"
@@ -50,7 +50,12 @@ def upgrade() -> None:
     op.add_column("tasks", sa.Column("routine_id", sa.Integer(), nullable=True))
     op.create_index(op.f("ix_tasks_routine_id"), "tasks", ["routine_id"])
     op.create_foreign_key(
-        "tasks_routine_id_fkey", "tasks", "routines", ["routine_id"], ["id"], ondelete="CASCADE"
+        "tasks_routine_id_fkey",
+        "tasks",
+        "routines",
+        ["routine_id"],
+        ["id"],
+        ondelete="CASCADE",
     )
 
 

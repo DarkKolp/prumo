@@ -18,14 +18,18 @@ def bob(session):
 
 
 def texts(session, user, space_id):
-    return [memory.text for memory in services.list_memories(session, user.id, space_id)]
+    return [
+        memory.text for memory in services.list_memories(session, user.id, space_id)
+    ]
 
 
 # ---------- criar e listar ----------
 
 
 def test_created_memory_is_saved_and_listed(session, alice, space_id):
-    memory = services.create_memory(session, alice.id, space_id, "Prefere treinar de manhã")
+    memory = services.create_memory(
+        session, alice.id, space_id, "Prefere treinar de manhã"
+    )
     session.rollback()
 
     assert texts(session, alice, space_id) == ["Prefere treinar de manhã"]
@@ -53,7 +57,9 @@ def test_lists_only_the_requested_space(session, alice, space_id):
 
 
 def test_trims_the_text(session, alice, space_id):
-    memory = services.create_memory(session, alice.id, space_id, "  Quer respostas curtas \n")
+    memory = services.create_memory(
+        session, alice.id, space_id, "  Quer respostas curtas \n"
+    )
     assert memory.text == "Quer respostas curtas"
 
 
@@ -107,7 +113,9 @@ def test_delete_unknown_memory_returns_false(session, alice):
 
 
 def test_non_member_cannot_read_write_or_delete(session, alice, bob, space_id):
-    memory = services.create_memory(session, alice.id, space_id, "Prefere treinar de manhã")
+    memory = services.create_memory(
+        session, alice.id, space_id, "Prefere treinar de manhã"
+    )
 
     with pytest.raises(services.NotMemberError):
         services.list_memories(session, bob.id, space_id)
@@ -121,7 +129,9 @@ def test_non_member_cannot_read_write_or_delete(session, alice, bob, space_id):
 def test_members_share_the_memories_of_a_shared_space(session, alice, bob):
     home = services.create_shared_space(session, alice.id, "Casa")
     services.add_member(session, alice.id, home.id, "bob@example.com")
-    memory = services.create_memory(session, alice.id, home.id, "Não comprar leite com lactose")
+    memory = services.create_memory(
+        session, alice.id, home.id, "Não comprar leite com lactose"
+    )
 
     assert texts(session, bob, home.id) == ["Não comprar leite com lactose"]
     assert services.delete_memory(session, bob.id, memory.id) is True

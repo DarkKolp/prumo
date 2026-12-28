@@ -183,9 +183,7 @@ def list_tasks(
         return services.list_tasks_by_day(session, user.id, space_id, day)
     if start is not None and end is not None:
         return services.list_tasks_between(session, user.id, space_id, start, end)
-    raise HTTPException(
-        status_code=422, detail="Use 'day', or both 'start' and 'end'"
-    )
+    raise HTTPException(status_code=422, detail="Use 'day', or both 'start' and 'end'")
 
 
 @app.patch("/tasks/{task_id}", response_model=TaskOut)

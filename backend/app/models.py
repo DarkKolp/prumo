@@ -1,7 +1,15 @@
 import uuid
-from datetime import date, time, datetime
+from datetime import date, datetime, time
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, Table, UniqueConstraint, DateTime, func
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Table,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -92,7 +100,9 @@ class Routine(Base):
         ForeignKey("spaces.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str]
-    period: Mapped[str] = mapped_column(default="day")  # "day" ou "week" (semana de segunda a domingo)
+    period: Mapped[str] = mapped_column(
+        default="day"
+    )  # "day" ou "week" (semana de segunda a domingo)
     target: Mapped[int | None]  # meta diária de um hábito (None = rotina de tarefas)
     unit: Mapped[str | None]  # "copos", "páginas"… só para mostrar
     step: Mapped[int] = mapped_column(default=1)  # quanto soma cada toque no "+"
@@ -122,7 +132,9 @@ class ShoppingItem(Base):
         ForeignKey("spaces.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str]
-    quantity: Mapped[str | None]  # texto livre ("2 l", "12"): as quantidades não se somam
+    quantity: Mapped[
+        str | None
+    ]  # texto livre ("2 l", "12"): as quantidades não se somam
     bought: Mapped[bool] = mapped_column(default=False)
 
 
@@ -192,16 +204,17 @@ class Tag(Base):
     name: Mapped[str]
     description: Mapped[str | None]
 
-    tasks: Mapped[list[Task]] = relationship(
-        secondary=task_tags, back_populates="tags"
-    )
+    tasks: Mapped[list[Task]] = relationship(secondary=task_tags, back_populates="tags")
+
 
 class Memory(Base):
-    __tablename__="memories"
-    
+    __tablename__ = "memories"
+
     id: Mapped[int] = mapped_column(primary_key=True)
     space_id: Mapped[int] = mapped_column(
         ForeignKey("spaces.id", ondelete="CASCADE"), index=True
     )
     text: Mapped[str]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

@@ -3,8 +3,14 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
-KNOWN_TOOLS = {"list_tasks", "add_task", "complete_task", "save_memory", "add_shopping_items"}
-    
+KNOWN_TOOLS = {
+    "list_tasks",
+    "add_task",
+    "complete_task",
+    "save_memory",
+    "add_shopping_items",
+}
+
 
 class AgentConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -12,7 +18,7 @@ class AgentConfig(BaseModel):
     prompt: str
     tools: list[str]
     temperature: float
-    
+
     @field_validator("tools")
     @classmethod
     def check_tools(cls, value):
@@ -20,7 +26,8 @@ class AgentConfig(BaseModel):
             if name not in KNOWN_TOOLS:
                 raise ValueError(f"Tool not listed: {name}")
         return value
-    
+
+
 def load_agents(path) -> dict[str, AgentConfig]:
     """Lê os agentes do .toml e o prompt de cada um de prompts/<nome>.md, na mesma pasta."""
     prompts = Path(path).parent / "prompts"
