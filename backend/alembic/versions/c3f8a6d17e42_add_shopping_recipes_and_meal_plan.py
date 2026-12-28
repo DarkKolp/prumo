@@ -5,6 +5,7 @@ Revises: b7d2e9a41c05
 Create Date: 2026-12-13
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -50,7 +51,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["recipe_id"], ["recipes.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f("ix_recipe_ingredients_recipe_id"), "recipe_ingredients", ["recipe_id"])
+    op.create_index(
+        op.f("ix_recipe_ingredients_recipe_id"), "recipe_ingredients", ["recipe_id"]
+    )
     op.create_table(
         "meal_plan_entries",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -68,14 +71,18 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("space_id", "day", "meal", name="uq_meal_plan_slot"),
     )
-    op.create_index(op.f("ix_meal_plan_entries_space_id"), "meal_plan_entries", ["space_id"])
+    op.create_index(
+        op.f("ix_meal_plan_entries_space_id"), "meal_plan_entries", ["space_id"]
+    )
 
 
 def downgrade() -> None:
     """Downgrade schema."""
     op.drop_index(op.f("ix_meal_plan_entries_space_id"), table_name="meal_plan_entries")
     op.drop_table("meal_plan_entries")
-    op.drop_index(op.f("ix_recipe_ingredients_recipe_id"), table_name="recipe_ingredients")
+    op.drop_index(
+        op.f("ix_recipe_ingredients_recipe_id"), table_name="recipe_ingredients"
+    )
     op.drop_table("recipe_ingredients")
     op.drop_index(op.f("ix_recipes_space_id"), table_name="recipes")
     op.drop_table("recipes")

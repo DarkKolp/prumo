@@ -22,12 +22,17 @@ def history_for_model(messages):
     uma conversa com pedidos por responder, e ela ficava bloqueada para sempre."""
     answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
     complete = [
-        m for m in messages
+        m
+        for m in messages
         if all(call["id"] in answered for call in getattr(m, "tool_calls", []))
     ]
     # Começa sempre numa mensagem da pessoa: assim nunca corta entre um pedido e a resposta.
     return trim_messages(
-        complete, max_tokens=MAX_HISTORY, token_counter=len, strategy="last", start_on="human"
+        complete,
+        max_tokens=MAX_HISTORY,
+        token_counter=len,
+        strategy="last",
+        start_on="human",
     )
 
 
@@ -36,7 +41,10 @@ def chat_model(agent) -> ChatOpenAI:
     temperature = agent.temperature
     base_url = OPENROUTER_URL
     api_key = settings.openrouter_api_key
-    return ChatOpenAI(model=model, temperature=temperature, base_url=base_url, api_key=api_key)
+    return ChatOpenAI(
+        model=model, temperature=temperature, base_url=base_url, api_key=api_key
+    )
+
 
 def make_tools(session, user):
     @tool
@@ -44,16 +52,16 @@ def make_tools(session, user):
         """List the tasks of one space on one day. The day is a date in the format YYYY-MM-DD."""
         # Num dicionário: o ToolNode envia uma lista vazia sem conteúdo, e o modelo toma-a por falha.
         return {"tasks": tools.list_tasks(session, user, space, day)}
-    
+
     @tool
-    def add_task(space:str, day:str, title:str, time: str | None = None):
+    def add_task(space: str, day: str, title: str, time: str | None = None):
         """Create a task in one space. The day is a date in the format YYYY-MM-DD.
         The title is only what has to be done, without the day or time.
         The time is HH:MM; give it only if the user says a time."""
         return tools.add_task(session, user, space, day, title, time)
-    
+
     @tool
-    def complete_task(task_id:int):
+    def complete_task(task_id: int):
         """Mark a task as done. Get the task id from list_tasks first."""
         return tools.complete_task(session, user, task_id)
 
@@ -72,6 +80,7 @@ def make_tools(session, user):
         return tools.add_shopping_items(session, user, space, names)
 
     return [list_tasks, add_task, complete_task, save_memory, add_shopping_items]
+
 
 def build_graph(agent, session, user, checkpointer=None):
     # Peça 2: só as ferramentas que este agente pode usar (agents.toml).
@@ -103,7 +112,12 @@ def build_graph(agent, session, user, checkpointer=None):
     # Peça 5: o mapa. model → (tem tool_calls?) → tools → model … até não haver tool_calls.
     graph = StateGraph(MessagesState)
     graph.add_node("model", call_model)
-    graph.add_node("tools", ToolNode(allowed, handle_tool_errors=(services.NotMemberError, ValueError, TypeError)))
+    graph.add_node(
+        "tools",
+        ToolNode(
+            allowed, handle_tool_errors=(services.NotMemberError, ValueError, TypeError)
+        ),
+    )
     graph.add_edge(START, "model")
     graph.add_conditional_edges("model", tools_condition)  # sem tool_calls → END
     graph.add_edge("tools", "model")

@@ -82,7 +82,8 @@ def send_message(
                     "callbacks": [CallbackHandler()],
                 }
                 result = graph.invoke(
-                    {"messages": [{"role": "user", "content": body.message}]}, config=config
+                    {"messages": [{"role": "user", "content": body.message}]},
+                    config=config,
                 )
                 reply = result["messages"][-1].content or loop.GAVE_UP
             except openai.APIError as error:

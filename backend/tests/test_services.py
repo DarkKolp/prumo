@@ -6,7 +6,9 @@ DAY = date(2026, 12, 11)
 
 
 def test_create_task_saves_it_with_defaults(session, alice, space_id):
-    task = services.create_task(session, alice.id, space_id, "Escrever o relatório", DAY)
+    task = services.create_task(
+        session, alice.id, space_id, "Escrever o relatório", DAY
+    )
 
     assert task.id is not None
     assert task.title == "Escrever o relatório"
@@ -19,7 +21,10 @@ def test_list_tasks_by_day_only_returns_that_day(session, alice, space_id):
     services.create_task(session, alice.id, space_id, "B", DAY)
     services.create_task(session, alice.id, space_id, "C", date(2026, 12, 12))
 
-    titles = sorted(task.title for task in services.list_tasks_by_day(session, alice.id, space_id, DAY))
+    titles = sorted(
+        task.title
+        for task in services.list_tasks_by_day(session, alice.id, space_id, DAY)
+    )
 
     assert titles == ["A", "B"]
 

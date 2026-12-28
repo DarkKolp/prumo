@@ -16,7 +16,9 @@ def write_config(tmp_path, text):
     path.write_text(text)
     # O prompt vem de um ficheiro com o nome do agente, ao lado do .toml.
     (tmp_path / "prompts").mkdir()
-    (tmp_path / "prompts" / "personal.md").write_text("És um agente de teste.", encoding="utf-8")
+    (tmp_path / "prompts" / "personal.md").write_text(
+        "És um agente de teste.", encoding="utf-8"
+    )
     return path
 
 

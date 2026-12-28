@@ -31,7 +31,9 @@ TEST_URL = _dev_url.set(database=TEST_DB)
 @pytest.fixture(scope="session")
 def engine():
     # Cria a base de testes se ainda não existir (CREATE DATABASE não corre dentro de transação).
-    admin = create_engine(TEST_URL.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    admin = create_engine(
+        TEST_URL.set(database="postgres"), isolation_level="AUTOCOMMIT"
+    )
     with admin.connect() as conn:
         exists = conn.execute(
             text("select 1 from pg_database where datname = :name"), {"name": TEST_DB}

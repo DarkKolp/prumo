@@ -15,7 +15,9 @@ from app.config import settings
 def psycopg_url(url: str) -> str:
     """O "postgresql+psycopg://" é só do SQLAlchemy; o psycopg quer "postgresql://"."""
     # Sem o hide_password=False, a password saía como "***".
-    return make_url(url).set(drivername="postgresql").render_as_string(hide_password=False)
+    return (
+        make_url(url).set(drivername="postgresql").render_as_string(hide_password=False)
+    )
 
 
 # Criada fechada: quem a abre e fecha é o arranque da app (main.py).

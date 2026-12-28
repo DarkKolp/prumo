@@ -66,7 +66,8 @@ def require_member(session, user_id, space_id):
     """A regra de acesso, num só sítio: todas as funções abaixo passam por aqui."""
     if session.get(SpaceMember, (space_id, user_id)) is None:
         raise NotMemberError("Not found")
-    
+
+
 def _require_shared(session, user_id, space_id):
     """Só um membro mexe nos membros, e o espaço "Pessoal" é sempre de uma pessoa."""
     require_member(session, user_id, space_id)
@@ -198,6 +199,7 @@ def _series_targets(session, task, scope):
 
 # ---------- memória ----------
 
+
 def list_memories(session, user_id, space_id):
     """Lista todas as memórias do espaço do user."""
     require_member(session, user_id, space_id)
@@ -216,7 +218,9 @@ def create_memory(session, user_id, space_id, text):
     if text is None:
         raise ValueError("A memória não pode estar vazia.")
     if len(text) > MAX_MEMORY_LENGTH:
-        raise ValueError(f"A memória tem de ter no máximo {MAX_MEMORY_LENGTH} caracteres.")
+        raise ValueError(
+            f"A memória tem de ter no máximo {MAX_MEMORY_LENGTH} caracteres."
+        )
     count = session.scalar(
         select(func.count()).select_from(Memory).where(Memory.space_id == space_id)
     )
@@ -228,6 +232,7 @@ def create_memory(session, user_id, space_id, text):
     session.add(new_memory)
     session.commit()
     return new_memory
+
 
 def delete_memory(session, user_id, memory_id):
     memory = _in_space(session, user_id, Memory, memory_id)
@@ -575,7 +580,11 @@ def list_routines(session, user_id, space_id, day):
                 DayProgress(d, counts.get((routine.id, d), 0), routine.target)
                 for d in week
             ]
-            done, total, period_tasks = counts.get((routine.id, day), 0), routine.target, []
+            done, total, period_tasks = (
+                counts.get((routine.id, day), 0),
+                routine.target,
+                [],
+            )
         else:
             own = [task for task in tasks if task.routine_id == routine.id]
             days = [
@@ -586,7 +595,9 @@ def list_routines(session, user_id, space_id, day):
                 )
                 for d in week
             ]
-            period_tasks = own if routine.period == "week" else [t for t in own if t.day == day]
+            period_tasks = (
+                own if routine.period == "week" else [t for t in own if t.day == day]
+            )
             done, total = sum(task.done for task in period_tasks), len(period_tasks)
         result.append(
             RoutineProgress(
@@ -788,7 +799,9 @@ def list_meal_plan(session, user_id, space_id, start, end):
             MealPlanEntry.day <= end,
         )
         .options(selectinload(MealPlanEntry.recipe))
-        .order_by(MealPlanEntry.day, MealPlanEntry.meal.desc())  # "lunch" antes de "dinner"
+        .order_by(
+            MealPlanEntry.day, MealPlanEntry.meal.desc()
+        )  # "lunch" antes de "dinner"
     )
     return session.scalars(query).all()
 
