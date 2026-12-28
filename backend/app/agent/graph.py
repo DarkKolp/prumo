@@ -110,7 +110,8 @@ def build_graph(agent, session, user, checkpointer=None):
         return {"messages": [model.invoke([("system", system)] + history)]}
 
     # Peça 5: o mapa. model → (tem tool_calls?) → tools → model … até não haver tool_calls.
-    graph = StateGraph(MessagesState)
+    # O ty não reconhece um TypedDict no tipo que o LangGraph pede; é o uso da documentação.
+    graph = StateGraph(MessagesState)  # ty: ignore[invalid-argument-type]
     graph.add_node("model", call_model)
     graph.add_node(
         "tools",

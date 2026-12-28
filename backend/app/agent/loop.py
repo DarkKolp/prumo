@@ -11,6 +11,7 @@ devolver. O ciclo, em cada volta:
 
 import json
 from datetime import date
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -50,7 +51,7 @@ def run_agent(
     tools = [
         schema for schema in TOOL_SCHEMAS if schema["function"]["name"] in agent.tools
     ]
-    options = {"tools": tools} if tools else {}
+    options: dict[str, Any] = {"tools": tools} if tools else {}
 
     for _ in range(MAX_ROUNDS):
         response = llm_client().chat.completions.create(

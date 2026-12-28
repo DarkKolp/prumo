@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from datetime import time as clock  # `time` é também o nome de um argumento do add_task
 
+from openai.types.chat import ChatCompletionFunctionToolParam
 from sqlalchemy.orm import Session
 
 from app import services
@@ -138,7 +139,7 @@ SPACE = {
 }
 DAY = {"type": "string", "description": "Day in YYYY-MM-DD format, e.g. 2026-12-15."}
 
-TOOL_SCHEMAS = [
+TOOL_SCHEMAS: list[ChatCompletionFunctionToolParam] = [
     {
         "type": "function",
         "function": {
