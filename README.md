@@ -202,9 +202,10 @@ A space or task you are not a member of answers 404.
 ```
 backend/
   app/
-    main.py       endpoints (thin: validate, call the service, map errors to HTTP)
+    main.py       app setup and error handlers
+    routers/      endpoints, one file per domain (thin: validate, call the service, map to HTTP)
     auth.py       verifies the Supabase JWT (`current_user`)
-    services.py   business rules and permissions, shared by the endpoints and the agent
+    services/     business rules and permissions, one file per domain, shared by the endpoints and the agent
     models.py     SQLAlchemy models
     schemas.py    Pydantic request/response models
     config.py     settings from environment variables
@@ -213,7 +214,7 @@ backend/
       agents.toml   model, temperature and allowed tools per agent
       prompts/      one system prompt per agent
       graph.py      the LangGraph graph: model -> tools -> model
-      tools.py      what the agent can do, on top of services.py
+      tools.py      what the agent can do, on top of the services
       checkpoint.py conversations kept in Postgres
       loop.py       the first, hand-written version of the tool-calling loop
     static/       the web page

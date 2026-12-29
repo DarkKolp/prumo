@@ -20,8 +20,9 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 
 | File | Holds |
 |---|---|
-| `app/main.py` | Endpoints. Thin: validate, call one service, map the result to HTTP |
-| `app/services.py` | Business rules and permissions |
+| `app/main.py` | App setup and error handlers. A new router is included here, with the others |
+| `app/routers/<domain>.py` | Endpoints. Thin: validate, call one service, map the result to HTTP. `found` is in `common.py` |
+| `app/services/<domain>.py` | Business rules and permissions. Shared helpers in `common.py`; add a new public function to `__init__.py` too |
 | `app/models.py`, `app/schemas.py` | SQLAlchemy tables; Pydantic requests and responses |
 | `app/auth.py` | `current_user`, which verifies the Supabase JWT |
 | `app/config.py` | Settings, read from environment variables |
