@@ -56,7 +56,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
 3. Decide each **Must fix** and **Should fix**: send it back to step 2, or reject it with a reason
    that names the code or the contract line that makes it wrong. **Nice to have** is optional.
 4. After any fix, run step 3 again, then a new round with a new diff. On the short path, or when the
-   fix only touches docs, run the checks yourself instead of calling the tester.
+   fix only touches docs, do not call the tester: run the fast checks, the tests and the contract's
+   acceptance commands yourself. The agent's prompts in `backend/app/agent/prompts/` are not docs.
 
 ## 5. CI
 
