@@ -195,6 +195,7 @@ A space or task you are not a member of answers 404.
 | `DELETE` | `/meal-plan/{id}` | Remove a meal |
 | `GET` | `/meal-plan/missing` | Menu ingredients still unbought on the shopping list |
 | `POST` | `/agent/{name}/messages` | Send a message to an agent (today: `personal`) |
+| `GET` | `/agent/{name}/conversations/{conversation_id}` | Read back one of your saved conversations |
 
 ## Project layout
 
