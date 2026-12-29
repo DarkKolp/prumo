@@ -5,9 +5,10 @@ description: The six checkpoints of a Prumo change, step by step. Load it before
 
 # Feature loop
 
-`AGENTS.md` has the rules: the checkpoints, the evidence, the limits, who writes where. This is how
-to run them. Keep three things in your notes from start to end: the **contract**, the **failure
-count** per checkpoint, and the **rejected findings** with their reasons.
+`AGENTS.md` has the rules: the checkpoints, the limits, who writes where. This is how to run them.
+Each step passes on the evidence in its table, and only on that. Keep three things in your notes from
+start to end: the **contract**, the **failure count** per checkpoint, and the **rejected findings**
+with their reasons.
 
 **Bug:** run step 3 before step 2. The tester writes the failing test, then the builder fixes it,
 then the tester runs everything. A test that fails because of the bug passes step 3 that first time:
@@ -20,23 +21,21 @@ wherever a step says contract. The PR says it was the short path and why behavio
 
 1. `git switch main && git pull --ff-only`, with a clean `git status --short`.
 2. Read the code the change touches, so the contract names real files and endpoints.
-3. Write the contract: goal, acceptance commands with the expected result of each, out of scope,
-   stop condition. Every line must be checkable by a command or by looking at a page.
-4. Passes when Nuno says yes. Then `git switch -c type/short-name`.
+3. Write the contract so that every line can be checked by a command or by looking at a page.
+4. After Nuno's yes, `git switch -c type/short-name`.
 
 ## 2. Build
 
 1. Brief the specialist with the five parts from "Delegating", with the contract pasted in.
 2. Read the report, then run `git status --short` yourself. A file outside the agent's row goes back
    to that agent.
-3. Passes when the report has a passing result line for each check. Commit, so that the next
-   agent starts from a clean status.
+3. Once it passes, commit, so that the next agent starts from a clean status.
 
 ## 3. Test
 
 1. Brief the tester with the contract, the files changed and the builder's open risks.
 2. Check `git status --short` again.
-3. Passes when the suite and every acceptance command match the expected result. Commit.
+3. Once it passes, commit.
 
 ## 4. Review
 
@@ -50,13 +49,13 @@ wherever a step says contract. The PR says it was the short path and why behavio
 2. Start a **new** `reviewer` with the diff path, the contract and the rejected findings.
 3. Decide each **Must fix** and **Should fix**: send it back to step 2, or reject it with a reason
    that names the code or the contract line that makes it wrong. **Nice to have** is optional.
-4. After any fix, run step 3 again, then a new round with a new diff.
-5. Passes when a round leaves no open "must fix" or "should fix".
+4. After any fix, run step 3 again (on the short path, only the checks), then a new round with a new
+   diff.
 
 ## 5. CI
 
 1. Read `git diff origin/main...HEAD` once for anything personal. Push the branch and open the PR.
-2. `gh pr checks <number> --watch`. Passes on exit 0. A failure goes back to step 2, not to a re-run.
+2. `gh pr checks <number> --watch`. A failure goes back to step 2, not to a re-run.
 
 ## 6. Done
 
