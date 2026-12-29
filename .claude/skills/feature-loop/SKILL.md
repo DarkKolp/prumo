@@ -20,8 +20,11 @@ wherever a step says contract. The PR says it was the short path and why behavio
 ## 1. Contract
 
 1. `git switch main && git pull --ff-only`, with a clean `git status --short`.
-2. Read the code the change touches, so the contract names real files and endpoints.
+2. Read the code the change touches, so the contract names real files and endpoints. Search the tests
+   for assertions the change will break, such as endpoint counts.
 3. Write the contract so that every line can be checked by a command or by looking at a page.
+   - Name the old assertions that may change, instead of limiting the lines of a diff.
+   - For an endpoint, give the answer for each invalid input and for an empty result.
 4. After Nuno's yes, `git switch -c type/short-name`.
 
 ## 2. Build
@@ -29,7 +32,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
 1. Brief the specialist with the five parts from "Delegating", with the contract pasted in.
 2. Read the report, then run `git status --short` yourself. A file outside the agent's row goes back
    to that agent.
-3. Once it passes, commit, so that the next agent starts from a clean status.
+3. If an endpoint changed, update the API table in `README.md` yourself.
+4. Once it passes, commit, so that the next agent starts from a clean status.
 
 ## 3. Test
 
