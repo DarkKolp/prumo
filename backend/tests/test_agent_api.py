@@ -7,6 +7,7 @@ import openai
 import pytest
 from fakes import FakeModel, asks
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -151,3 +152,153 @@ def test_long_history_is_cut_at_a_user_message():
     assert len(sent) <= MAX_HISTORY
     assert sent == messages[-len(sent) :]  # as últimas, por ordem
     assert isinstance(sent[0], HumanMessage)
+
+
+# ---------- ler a conversa guardada ----------
+
+
+def read(client, conversation, agent="personal"):
+    return client.get(f"/agent/{agent}/conversations/{conversation}")
+
+
+def user(content):
+    return {"role": "user", "content": content}
+
+
+def assistant(content):
+    return {"role": "assistant", "content": content}
+
+
+def test_reading_returns_only_what_was_said(client, use_model):
+    """Ficam de fora o prompt, o pedido de ferramenta (mesmo com texto), o resultado
+    da ferramenta e a resposta vazia."""
+    call = asks(("list_tasks", DAY))
+    call.content = "Vou ver as tarefas."
+    use_model(FakeModel(call, "Não tens nada.", ""))
+    conversation = uuid.uuid4()
+    say(client, "O que tenho hoje?", conversation)
+    say(client, "E amanhã?", conversation)
+
+    response = read(client, conversation)
+    assert response.status_code == 200
+    assert response.json() == {
+        "messages": [
+            user("O que tenho hoje?"),
+            assistant("Não tens nada."),
+            user("E amanhã?"),
+        ]
+    }
+
+
+def test_another_persons_conversation_reads_like_a_missing_one(
+    client, use_model, session, alice
+):
+    use_model(FakeModel("Guardado."))
+    conversation = uuid.uuid4()
+    say(client, "Segredo da Alice", conversation)
+
+    bob = services.ensure_user(session, uuid.uuid4(), "bob@example.com")
+    app.dependency_overrides[current_user] = lambda: bob
+    theirs = read(client, conversation)
+    missing = read(client, uuid.uuid4())
+    assert theirs.status_code == missing.status_code == 404
+    assert theirs.json() == missing.json() == {"detail": "Conversa não encontrada"}
+
+    app.dependency_overrides[current_user] = lambda: alice
+    assert read(client, conversation).json() == {
+        "messages": [user("Segredo da Alice"), assistant("Guardado.")]
+    }
+
+
+def test_reading_with_a_bad_id_or_unknown_agent(client):
+    assert read(client, "1").status_code == 422
+    response = read(client, uuid.uuid4(), agent="nope")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Agente não encontrado"}
+
+
+def test_message_the_model_failed_on_is_read_without_an_answer(client, use_model):
+    """O modelo falha a meio, já depois de uma ferramenta; a pessoa volta a enviar."""
+    request = httpx.Request("POST", "https://openrouter.ai")
+    error = openai.APIConnectionError(request=request)
+    use_model(FakeModel(asks(("list_tasks", DAY)), error, "Já voltei."))
+    conversation = uuid.uuid4()
+
+    assert say(client, "O que tenho hoje?", conversation).status_code == 502
+    assert read(client, conversation).json() == {
+        "messages": [user("O que tenho hoje?")]
+    }
+
+    say(client, "O que tenho hoje?", conversation)
+    assert read(client, conversation).json() == {
+        "messages": [
+            user("O que tenho hoje?"),
+            user("O que tenho hoje?"),
+            assistant("Já voltei."),
+        ]
+    }
+
+
+def test_giving_up_text_is_not_read_back(client, use_model):
+    use_model(FakeModel(*[asks(("list_tasks", DAY)) for _ in range(10)]))
+    conversation = uuid.uuid4()
+    assert say(client, "Olá", conversation).json() == {"reply": loop.GAVE_UP}
+    assert read(client, conversation).json() == {"messages": [user("Olá")]}
+
+
+def test_long_conversation_is_read_whole(client, use_model):
+    turns = MAX_HISTORY // 2 + 5
+    use_model(FakeModel(*[f"Resposta {i}" for i in range(turns)]))
+    conversation = uuid.uuid4()
+    expected = []
+    for i in range(turns):
+        say(client, f"Pergunta {i}", conversation)
+        expected += [user(f"Pergunta {i}"), assistant(f"Resposta {i}")]
+
+    assert read(client, conversation).json() == {"messages": expected}
+
+
+def test_reading_does_not_need_the_model(client, use_model, monkeypatch):
+    model = use_model(FakeModel("Olá!"))
+    conversation = uuid.uuid4()
+    say(client, "Olá", conversation)
+
+    monkeypatch.setattr(settings, "openrouter_api_key", None)
+    assert read(client, conversation).status_code == 200
+    assert len(model.received) == 1  # só a do POST
+
+
+def test_reading_a_conversation_with_no_saved_step_is_empty(client, alice):
+    """O pedido rebentou antes do primeiro passo: há checkpoint, mas sem mensagens."""
+    conversation = uuid.uuid4()
+    # Escrita à mão: se o formato mudar, as conversas já gravadas deixam de ser encontradas.
+    thread_id = f"{alice.id}:personal:{conversation}"
+    saver = app.dependency_overrides[get_checkpointer]()
+    config = {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
+    saver.put(config, empty_checkpoint(), {}, {})
+
+    response = read(client, conversation)
+    assert response.status_code == 200
+    assert response.json() == {"messages": []}
+
+
+def test_conversation_is_read_from_postgres(client, use_model, engine):
+    """Escrita e leitura com o PostgresSaver verdadeiro, cada uma com a sua pool: os
+    tipos das mensagens e os pedidos de ferramenta sobrevivem à gravação."""
+    use_model(FakeModel(asks(("list_tasks", DAY)), "Nada para hoje."))
+    conversation = uuid.uuid4()
+    url = psycopg_url(engine.url.render_as_string(hide_password=False))
+    options = {"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row}
+
+    with ConnectionPool(url, min_size=1, kwargs=options) as pool:
+        writer = PostgresSaver(pool)
+        writer.setup()
+        app.dependency_overrides[get_checkpointer] = lambda: writer
+        assert say(client, "O que tenho hoje?", conversation).status_code == 200
+
+    with ConnectionPool(url, min_size=1, kwargs=options) as pool:
+        reader = PostgresSaver(pool)
+        app.dependency_overrides[get_checkpointer] = lambda: reader
+        assert read(client, conversation).json() == {
+            "messages": [user("O que tenho hoje?"), assistant("Nada para hoje.")]
+        }

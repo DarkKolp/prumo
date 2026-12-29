@@ -1,14 +1,17 @@
-"""O endpoint do chat: `POST /agent/{name}/messages`.
+"""Os endpoints do chat: `POST /agent/{name}/messages` envia uma mensagem e
+`GET /agent/{name}/conversations/{conversation_id}` lê a conversa guardada.
 
 A página envia só a mensagem nova e o id da conversa. O histórico está no Postgres: o
-LangGraph lê-o e grava-o (checkpoint.py). Cada mensagem fica num trace do Langfuse.
+LangGraph lê-o e grava-o (checkpoint.py). Cada mensagem enviada fica num trace do Langfuse.
 """
 
 import uuid
 from pathlib import Path
+from typing import Literal
 
 import openai
 from fastapi import APIRouter, Depends, HTTPException
+from langchain_core.messages import AIMessage, HumanMessage
 from langfuse import propagate_attributes
 from langfuse.langchain import CallbackHandler
 from langgraph.errors import GraphRecursionError
@@ -45,6 +48,21 @@ class Reply(BaseModel):
     reply: str
 
 
+class Message(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class Conversation(BaseModel):
+    messages: list[Message]
+
+
+def thread_id_for(user: User, name: str, conversation_id: uuid.UUID) -> str:
+    """O user.id vem do login, nunca da página: mesmo sabendo o id de uma conversa,
+    ninguém abre a de outra pessoa."""
+    return f"{user.id}:{name}:{conversation_id}"
+
+
 @router.post("/{name}/messages", response_model=Reply)
 def send_message(
     name: str,
@@ -59,9 +77,7 @@ def send_message(
     if not settings.openrouter_api_key:
         raise HTTPException(status_code=503, detail="Agente por configurar")
 
-    # O user.id vem do login, nunca da página: mesmo sabendo o id de uma conversa,
-    # ninguém abre a de outra pessoa.
-    thread_id = f"{user.id}:{name}:{body.conversation_id}"
+    thread_id = thread_id_for(user, name, body.conversation_id)
     # Um trace por mensagem. O user_id é o UUID do Supabase (sem email nem nome).
     with langfuse.start_as_current_observation(
         name=f"agent:{name}", as_type="agent", input=body.message
@@ -94,3 +110,32 @@ def send_message(
                 reply = loop.GAVE_UP
         trace.update(output=reply)
     return {"reply": reply}
+
+
+@router.get("/{name}/conversations/{conversation_id}", response_model=Conversation)
+def read_conversation(
+    name: str,
+    conversation_id: uuid.UUID,
+    user: User = Depends(current_user),
+    checkpointer=Depends(get_checkpointer),
+):
+    if name not in AGENTS:
+        raise HTTPException(status_code=404, detail="Agente não encontrado")
+    thread_id = thread_id_for(user, name, conversation_id)
+    saved = checkpointer.get_tuple({"configurable": {"thread_id": thread_id}})
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada")
+
+    messages = []
+    # Sem "messages" se o pedido rebentou antes de o primeiro passo ficar gravado.
+    for message in saved.checkpoint["channel_values"].get("messages", []):
+        if isinstance(message, HumanMessage):
+            role = "user"
+        # O texto que acompanha um pedido de ferramenta nunca chegou à página.
+        elif isinstance(message, AIMessage) and not message.tool_calls:
+            role = "assistant"
+        else:
+            continue
+        if message.text:
+            messages.append({"role": role, "content": message.text})
+    return {"messages": messages}
