@@ -10,8 +10,11 @@ to run them. Keep three things in your notes from start to end: the **contract**
 count** per checkpoint, and the **rejected findings** with their reasons.
 
 **Bug:** run step 3 before step 2. The tester writes the failing test, then the builder fixes it,
-then the tester runs everything.
-**Short path:** steps 2, 4, 5 and 6. The PR says it was the short path and why behaviour is the same.
+then the tester runs everything. A test that fails because of the bug passes step 3 that first time:
+commit it, and count no failure.
+
+**Short path:** update `main` (1.1), create the branch (1.4), then steps 2, 4, 5 and 6, with the goal
+wherever a step says contract. The PR says it was the short path and why behaviour is the same.
 
 ## 1. Contract
 

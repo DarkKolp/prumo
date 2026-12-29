@@ -24,7 +24,8 @@ the commands, where code goes and the rules. If they did not load, read that fil
 - **Before a change to tables, queries or migrations**, load the `supabase-postgres-best-practices`
   skill. Where it differs from `backend/AGENTS.md` or the models already there, follow those: access
   is checked in the services with `require_member`, not with RLS, and schema changes go through
-  Alembic.
+  Alembic. Never run `alter system` or change roles: the live database is on the same Postgres
+  server. Report the need instead.
 - **When a hook or a permission blocks a command**, report the command and the reason. Rewording it
   to get through is not an option.
 - Build what the brief asks and nothing beside it. Problems you notice elsewhere go in the report.

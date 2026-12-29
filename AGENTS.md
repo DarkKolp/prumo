@@ -15,7 +15,6 @@ merge.**
 |---|---|
 | `backend/` | FastAPI, Postgres, the LangGraph agent and the current static page. Read `backend/AGENTS.md` before working there |
 | `.github/workflows/` | CI. The job named `pytest` is the check that `main` requires: keep its name |
-| `.claude/agents/`, `.claude/skills/` | The subagents, and `feature-loop`: the loop below, step by step |
 | `.claude/hooks/` | `guard.py`, the hook that blocks dangerous commands, and its test |
 | `.claude/settings.json` | Hook registration and agent limits, shared by everyone who clones |
 | `GLOSSARY.md`, `MEMORY.md`, `TO-DO.md`, `CLAUDE.local.md`, `.claude/plans/` | Local files, absent from a clone. The glossary defines the domain terms: use its words in the interface and in contracts |
