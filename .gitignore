@@ -9,10 +9,20 @@ wheels/
 # Virtual environments
 .venv
 .env
-# Local agent files (not for the public repo)
-CLAUDE.md
+
+# Local notes (not for the public repo)
+CLAUDE.local.md
 MEMORY.md
 TO-DO.md
 GLOSSARY.md
-/.claude
 /.impeccable
+
+# .claude is private except for the shared harness: settings, hooks, agents and skills
+/.claude/*
+!/.claude/settings.json
+!/.claude/hooks/
+!/.claude/agents/
+!/.claude/skills/
+/.claude/agents/impeccable*
+/.claude/skills/impeccable*
+settings.local.json
