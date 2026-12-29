@@ -38,6 +38,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
 ## 3. Test
 
 1. Brief the tester with the contract, the files changed and the builder's open risks.
+   In a refactor, ask for a comparison of the code on `origin/main` with the new code, not for new
+   tests.
 2. Check `git status --short` again.
 3. Once it passes, commit.
 
@@ -53,8 +55,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
 2. Start a **new** `reviewer` with the diff path, the contract and the rejected findings.
 3. Decide each **Must fix** and **Should fix**: send it back to step 2, or reject it with a reason
    that names the code or the contract line that makes it wrong. **Nice to have** is optional.
-4. After any fix, run step 3 again (on the short path, only the checks), then a new round with a new
-   diff.
+4. After any fix, run step 3 again, then a new round with a new diff. On the short path, or when the
+   fix only touches docs, run the checks yourself instead of calling the tester.
 
 ## 5. CI
 

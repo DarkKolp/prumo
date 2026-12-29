@@ -45,8 +45,8 @@ piece per PR, tests included.
 | Checkpoint | Who | Evidence needed to pass | On failure |
 |---|---|---|---|
 | 1. Contract | orchestrator and Nuno | Goal, acceptance commands with expected results, what is out of scope, stop condition. Nuno says yes | Ask again |
-| 2. Build | specialist | Fast checks and existing tests pass. Only allowed files changed | Same specialist |
-| 3. Test | matching tester | New tests run and pass. Each acceptance command run, with its real output | Back to 2 |
+| 2. Build | specialist | Fast checks and existing tests pass, except old assertions the contract says will change. Only allowed files changed | Same specialist |
+| 3. Test | matching tester | New tests run and pass. In a refactor, a comparison of old and new code instead. Each acceptance command run, with its real output | Back to 2 |
 | 4. Review | a fresh reviewer each round | No open "must fix" or "should fix". Rejected findings listed with a reason | Back to 2, then 3 |
 | 5. CI | a command, no agent | `gh pr checks <number> --watch` exits 0 | Back to 2 |
 | 6. Done | orchestrator | PR body holds the contract, the evidence and the explanation | Nuno merges |
