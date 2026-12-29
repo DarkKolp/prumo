@@ -221,6 +221,8 @@ backend/
   tests/          pytest suite (real Postgres, separate test database)
   compose.yaml    Postgres for development and tests
 .github/        GitHub Actions: runs the checks and the tests
+AGENTS.md       how AI agents build this app: the loop, its limits and who merges
+.claude/        settings and the guard hook that stops agents from risky commands
 ```
 
 ## Design notes

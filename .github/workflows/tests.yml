@@ -54,3 +54,6 @@ jobs:
 
       - name: Testes
         run: uv run pytest -q
+
+      - name: Teste do guard (o hook dos agentes)
+        run: uv run pytest -q ../.claude/hooks
