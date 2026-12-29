@@ -33,9 +33,9 @@ Ask first, every time:
 - touching the live folder (`prumo-live/`), its database or any `.env`;
 - widening the contract: a new goal, or a change it lists as out of scope.
 
-The guard hook blocks commits on `main`, pushes to `main`, deleting Docker volumes, and opening
-`.env` files. It catches mistakes and is not a permission system: when it blocks you, change the
-approach or ask Nuno, never reword the command to get past it.
+The guard hook blocks commits on `main`, pushes to `main`, merging with `gh pr merge`, deleting
+Docker volumes, and opening `.env` files. It catches mistakes and is not a permission system: when
+it blocks you, change the approach or ask Nuno, never reword the command to get past it.
 
 ## The loop
 
@@ -51,8 +51,8 @@ piece per PR, tests included.
 | 5. CI | a command, no agent | `gh pr checks <number> --watch` exits 0 | Back to 2 |
 | 6. Done | orchestrator | PR body holds the contract, the evidence and the explanation | Nuno merges |
 
-**The subagents do not exist yet.** Until they are in `.claude/agents/`, the main session does
-checkpoints 2 to 4 itself, with the same evidence.
+**Load the `feature-loop` skill before starting any change**: it has the steps for each checkpoint.
+`backend`, `backend-tester` and `reviewer` are ready. The two frontend agents come with `frontend/`.
 
 - **Limit:** 3 failures at one checkpoint, or 5 in total. Then stop, show what was tried and ask. Fix
   the one line of the instruction files that would have prevented it.

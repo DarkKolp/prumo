@@ -14,6 +14,7 @@ import sys
 ENV_REASON = "Blocked: .env files hold secrets. Use .env.example, or ask Nuno."
 COMMIT_REASON = "Blocked: no commits on main. Create a branch first."
 PUSH_REASON = "Blocked: no pushes to main. Push a branch and open a PR."
+MERGE_REASON = "Blocked: merging is Nuno's. Open the PR and leave the merge to him."
 VOLUME_REASON = "Blocked: this deletes Docker volumes, where the databases live."
 
 # .env and .env.local, but not .env.example, process.env or the regex "\.env".
@@ -144,6 +145,8 @@ class Shell:
             self.run_docker(program, args)
         elif program == "git":
             self.run_git(args)
+        elif program == "gh":
+            self.run_gh(args)
 
     def run_docker(self, program, args):
         if program == "docker-compose" or "compose" in args:
@@ -152,6 +155,15 @@ class Shell:
                 raise Blocked(VOLUME_REASON)
         elif "volume" in args and {"rm", "remove", "prune"} & set(args):
             raise Blocked(VOLUME_REASON)
+
+    def run_gh(self, args):
+        names, previous = [], ""
+        for arg in args:
+            if not arg.startswith("-") and previous not in ("-R", "--repo"):
+                names.append(arg)
+            previous = arg
+        if names[:2] == ["pr", "merge"]:
+            raise Blocked(MERGE_REASON)
 
     def run_git(self, args):
         directory = self.directory
