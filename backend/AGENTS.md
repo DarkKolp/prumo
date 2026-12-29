@@ -42,6 +42,9 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 - Rules live in services only. Endpoints and agent tools call the same functions.
 - Refuse invalid input with `ValueError` and a message for the user (the API answers 422). Return
   `None` or `False` for "does not exist" (the endpoint turns it into 404).
+- Tags live in `tasks.py`; shopping, recipes and meal plan in `home.py`. Of the other service files,
+  a domain file imports only `common.py`; `routines.py` also uses `tasks.py`, and `memory.py` reads
+  its limit through `app.services`. What a second domain needs moves to `common.py`.
 
 **Agent**
 - Tools call services. The agent never opens a query or a table itself, so it has exactly the
