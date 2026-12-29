@@ -270,11 +270,9 @@ def test_reading_does_not_need_the_model(client, use_model, monkeypatch):
 
 def test_reading_a_conversation_with_no_saved_step_is_empty(client, alice):
     """O pedido rebentou antes do primeiro passo: há checkpoint, mas sem mensagens."""
-    # Importado aqui para a linha de imports que já existia não mudar.
-    from app.agent.router import thread_id_for
-
     conversation = uuid.uuid4()
-    thread_id = thread_id_for(alice, "personal", conversation)
+    # Escrita à mão: se o formato mudar, as conversas já gravadas deixam de ser encontradas.
+    thread_id = f"{alice.id}:personal:{conversation}"
     saver = app.dependency_overrides[get_checkpointer]()
     config = {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
     saver.put(config, empty_checkpoint(), {}, {})
