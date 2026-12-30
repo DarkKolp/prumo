@@ -82,11 +82,12 @@ jobs:
       - name: Instalar dependências (as do pnpm-lock.yaml, sem as mudar)
         run: pnpm install --frozen-lockfile
 
+      # Também falha se os tipos da API não vierem do backend/openapi.json atual.
       - name: Regras do código, formatação e tipos
         run: pnpm check
 
       - name: Instalar o browser dos testes
         run: pnpm exec playwright install --with-deps --only-shell chromium
 
-      - name: Build e teste no browser
+      - name: Build e testes no browser
         run: pnpm test

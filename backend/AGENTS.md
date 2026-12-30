@@ -12,6 +12,7 @@ LangGraph. Run every command from `backend/`, through `uv run`.
 | Fix what ruff can | `uv run ruff check --fix . && uv run ruff format .` |
 | Tests, before calling anything done | `uv run pytest` |
 | Run the app | `uv run uvicorn app.main:app --reload --port 8001` |
+| Save the API schema, after changing an endpoint or a schema | `uv run python -m scripts.openapi` |
 | Test the guard hook | `uv run pytest ../.claude/hooks` |
 
 Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
@@ -45,6 +46,10 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 - Tags live in `tasks.py`; shopping, recipes and meal plan in `home.py`. Of the other service files,
   a domain file imports only `common.py`; `routines.py` also uses `tasks.py`, and `memory.py` reads
   its limit through `app.services`. What a second domain needs moves to `common.py`.
+
+**API schema**
+- The frontend's types come from `openapi.json`: every endpoint declares its answer with
+  `response_model`, and a test fails when the file is stale.
 
 **Agent**
 - Tools call services. The agent never opens a query or a table itself, so it has exactly the
