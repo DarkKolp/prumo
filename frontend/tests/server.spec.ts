@@ -77,6 +77,25 @@ for (const [mode, address] of [
 	});
 }
 
+test("a slash at the end of API_URL changes nothing", async () => {
+	const asked: string[] = [];
+	globalThis.fetch = async (input) => {
+		asked.push(String(input));
+		return Response.json({});
+	};
+	for (const address of [
+		"https://api.example.com",
+		"https://api.example.com/",
+	]) {
+		process.env.API_URL = address;
+		await ask("spaces");
+	}
+	expect(asked).toEqual([
+		"https://api.example.com/spaces",
+		"https://api.example.com/spaces",
+	]);
+});
+
 test("build and start stop without an http API_URL, dev does not", () => {
 	// As under `next`, whatever this process was started with.
 	for (const address of [undefined, "", "api.example.com", "ftp://x.example"]) {

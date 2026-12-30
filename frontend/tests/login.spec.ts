@@ -1,4 +1,10 @@
-import { expect, type Page, type Route, test } from "@playwright/test";
+import {
+	type BrowserContext,
+	expect,
+	type Page,
+	type Route,
+	test,
+} from "@playwright/test";
 
 // The real supabase-js runs; only the answers from this invented address are faked.
 const SUPABASE = "https://supabase.example";
@@ -24,15 +30,18 @@ const user = {
 };
 
 // Answers sign-in, refresh, sign-out and "who am I", and keeps what was asked.
-async function fakeSupabase(page: Page) {
+async function fakeSupabase(
+	target: Page | BrowserContext,
+	tokenFor: (email?: string) => string = () => TOKEN,
+) {
 	const asked: URL[] = [];
-	await page.route(`${SUPABASE}/**`, (route) => {
+	await target.route(`${SUPABASE}/**`, (route) => {
 		const url = new URL(route.request().url());
 		asked.push(url);
 		if (url.pathname.endsWith("/logout")) return answer(route, 204);
 		if (url.pathname.endsWith("/user")) return answer(route, 200, user);
 		return answer(route, 200, {
-			access_token: TOKEN,
+			access_token: tokenFor(route.request().postDataJSON()?.email),
 			refresh_token: "invented-refresh-token",
 			token_type: "bearer",
 			expires_in: 3600,
@@ -43,8 +52,8 @@ async function fakeSupabase(page: Page) {
 	return asked;
 }
 
-async function submit(page: Page) {
-	await page.getByLabel("Email").fill("rita@example.com");
+async function submit(page: Page, email = "rita@example.com") {
+	await page.getByLabel("Email").fill(email);
 	await page.getByLabel("Password").fill("invented-password");
 	await page.getByRole("button", { name: "Entrar" }).click();
 }
@@ -260,4 +269,103 @@ test("a token in the address does not sign anyone in", async ({ page }) => {
 	await expect(signedIn(page)).toHaveCount(0);
 	expect(await stored(page)).toBeNull();
 	expect(asked).toEqual([]);
+});
+
+function hold() {
+	let release = () => {};
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	return { held, release };
+}
+
+const people = {
+	ana: { token: "invented-ana-token", space: "Sótão da Ana" },
+	rui: { token: "invented-rui-token", space: "Oficina do Rui" },
+};
+const spacesOf = (person: keyof typeof people) => [
+	{ id: 1, name: people[person].space, kind: "personal" },
+];
+
+for (const [name, status, body] of [
+	["spaces", 200, spacesOf("ana")],
+	["a 401", 401, { detail: "Invented" }],
+	["a 502", 502, { detail: "Invented" }],
+] as const) {
+	test(`Ana's late answer, ${name}, never reaches Rui's session`, async ({
+		context,
+		page,
+	}) => {
+		await fakeSupabase(context, (email) =>
+			email === "ana@example.com" ? people.ana.token : people.rui.token,
+		);
+		const ana = hold();
+		const rui = hold();
+		const asked: string[] = [];
+		await page.route("**/api/spaces", async (route) => {
+			const { authorization } = route.request().headers();
+			const isAna = authorization === `Bearer ${people.ana.token}`;
+			asked.push(isAna ? "ana" : "rui");
+			await (isAna ? ana : rui).held;
+			await answer(route, isAna ? status : 200, isAna ? body : spacesOf("rui"));
+		});
+		await page.goto("/");
+		// Records Ana's space even if it is on screen for one frame only.
+		await page.evaluate((space) => {
+			new MutationObserver(() => {
+				if (document.body.textContent?.includes(space)) {
+					document.body.dataset.leaked = "yes";
+				}
+			}).observe(document.body, {
+				subtree: true,
+				childList: true,
+				characterData: true,
+			});
+		}, people.ana.space);
+		await submit(page, "ana@example.com");
+		await expect.poll(() => asked).toEqual(["ana"]);
+
+		const other = await context.newPage();
+		await other.route("**/api/spaces", (route) =>
+			answer(route, 200, spacesOf("ana")),
+		);
+		await other.goto("/");
+		await other.getByRole("button", { name: "Sair" }).click();
+		await expect(alert(page)).toHaveText(ENDED);
+
+		await submit(page, "rui@example.com");
+		await expect.poll(() => asked).toEqual(["ana", "rui"]);
+		const late = page.waitForResponse("**/api/spaces");
+		ana.release();
+		await (await late).finished();
+		// Nothing on screen should change, so there is nothing to wait for.
+		await page.waitForTimeout(500);
+		await expect(page.getByRole("status")).toHaveText("A carregar…");
+		await expect(alert(page)).toHaveCount(0);
+		expect(await stored(page)).toContain(people.rui.token);
+
+		rui.release();
+		await expect(page.getByRole("listitem")).toHaveText([people.rui.space]);
+		await expect(page.locator("body")).not.toHaveAttribute("data-leaked");
+		expect(await stored(page)).toContain(people.rui.token);
+	});
+}
+
+test('"Sair" holds "Entrar" until the session is gone, even with Supabase unreachable', async ({
+	page,
+}) => {
+	await page.clock.install();
+	await fakeSupabase(page);
+	await signIn(page);
+	await expire(page);
+	await page.route(`${SUPABASE}/**`, (route) => route.abort());
+	await page.getByRole("button", { name: "Sair" }).click();
+	const enter = page.getByRole("button", { name: "Entrar" });
+	await expect(enter).toBeDisabled();
+	await expect(async () => {
+		await page.clock.runFor(5000);
+		await expect(enter).toBeEnabled({ timeout: 100 });
+	}).toPass();
+	expect(await stored(page)).toBeNull();
+	await expect(alert(page)).toHaveCount(0);
 });
