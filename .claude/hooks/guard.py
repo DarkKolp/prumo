@@ -27,11 +27,13 @@ HEREDOC = re.compile(
     re.MULTILINE | re.DOTALL,
 )
 QUOTED = r"""'[^']*'|"(?:\\.|[^"\\])*\""""
+BACKTICKS = r"`(?:\\.|[^`\\])*`"
+SUBSTITUTION = re.compile(r"\$\((.*)\)", re.DOTALL)
 TOKEN = re.compile(
     rf"""(?P<comment>(?<![^\s;&|()])\#[^\n]*)
     |(?P<redirect>\d*[<>]+&?)
     |(?P<separator>[;&|()\n])
-    |(?P<word>(?:\\.|{QUOTED}|[^\s;&|()<>'"\\])+)""",
+    |(?P<word>(?:\\.|{QUOTED}|{BACKTICKS}|[^\s;&|()<>'"\\])+)""",
     re.VERBOSE | re.DOTALL,
 )
 # Words that only come before the real command.
@@ -56,25 +58,36 @@ def git(directory, *args):
 
 
 def unquote(word):
-    """The word as the program receives it, and the text inside its double quotes."""
-    in_double_quotes = []
+    """The word as the program receives it, and the parts where the shell runs commands."""
+    live = []
 
     def plain(match):
         if match[0][0] == "\\":
             return match[0][1]
+        if match[0][0] == "`":
+            live.append(match[0])
+            return match[0]
         if match[0][0] == '"':
-            in_double_quotes.append(match[0][1:-1])
+            live.append(match[0][1:-1])
         return match[0][1:-1]
 
-    text = re.sub(rf"\\.|{QUOTED}", plain, word, flags=re.DOTALL)
-    return text, " ".join(in_double_quotes)
+    text = re.sub(rf"\\.|{QUOTED}|{BACKTICKS}", plain, word, flags=re.DOTALL)
+    return text, " ".join(live)
+
+
+def in_backticks(text):
+    """Each command between backticks, except where the backtick is escaped."""
+    found = re.findall(rf"\\.|({BACKTICKS})", text, re.DOTALL)
+    return [command for command in found if command]
 
 
 def drop_heredoc(match):
     """A heredoc body is text, unless the same line hands it to an interpreter."""
     if INTERPRETER.search(match["before"] + match["after"]):
         return match[0]
-    return match["before"] + match["after"]
+    # Without quotes around its end word, the shell still runs what is in backticks.
+    live = [] if match["quote"] else in_backticks(match["body"] or "")
+    return " ".join([match["before"], *live, match["after"]])
 
 
 class Shell:
@@ -98,9 +111,11 @@ class Shell:
                 after_redirect = True
                 continue
             elif token["word"]:
-                text, double_quoted = unquote(token["word"])
-                for inner in re.findall(r"\$\((.*)\)", double_quoted, re.DOTALL):
+                text, live = unquote(token["word"])
+                for inner in SUBSTITUTION.findall(live):
                     self.check(inner)
+                for inner in in_backticks(SUBSTITUTION.sub("", live)):
+                    self.check(re.sub(r"\\([`\\$])", r"\1", inner[1:-1]))
                 if after_redirect:
                     self.check_file(text)
                 else:
