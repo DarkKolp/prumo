@@ -4,6 +4,7 @@
 	--card: light-dark(#f8f7f5, #1b1b1d);
 	--fg: light-dark(#1f1f1f, #efeeeb);
 	--mut: light-dark(#5f5d59, #a5a39e);
+	--err: light-dark(#a3261d, #ff8f85);
 }
 
 * {
