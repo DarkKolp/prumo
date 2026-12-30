@@ -68,6 +68,8 @@ EOF
         "git push",
         "git push origin",
         "git push -u origin HEAD 2>&1 | tail -5",
+        'msg="`git commit -m "fix x"`"',
+        "dir=`cd ../feature && pwd`; git commit -m x",
         HEREDOC_COMMIT,
     ],
 )
@@ -132,6 +134,17 @@ def test_allowed_on_main(repos, command):
         "gh pr checks 5 --watch && gh pr merge 5 -d",
         "GH_PAGER= gh pr merge 5",
         "bash -c 'gh pr merge 5'",
+        "echo `gh pr merge 5`",
+        'echo "`gh pr merge 5`"',
+        "url=`gh pr merge 5`",
+        "echo `cat .env`",
+        "echo `echo \\`gh pr merge 5\\``",
+        'echo "$(echo \'a\')" "`gh pr merge 5`"',
+        'gh pr create --body "Agents never run `gh pr merge`"',
+        "gh pr create --body-file - <<EOF\nAgents never run `gh pr merge`\nEOF",
+        'echo "`cat ".env"`"',
+        "bash <<'EOF'\necho `gh pr merge 5`\nEOF",
+        "python3 - <<EOF\nprint('`gh pr merge 5`')\nEOF",
     ],
 )
 def test_blocked_on_a_branch(repos, command):
@@ -171,6 +184,16 @@ def test_blocked_on_a_branch(repos, command):
         "node -e 'console.log(process.env.HOME)'",
         "ls .venv",
         "uv run pytest # needs .env",
+        # The shell runs none of these backticks: they are quoted or escaped.
+        "gh pr create --body 'Agents never run `gh pr merge`'",
+        'gh pr create --body "Agents never run \\`gh pr merge\\`"',
+        "gh pr create --body \"$(printf 'Agents never run `gh pr merge`')\"",
+        "gh pr create --body-file - <<'EOF'\nAgents never run `gh pr merge`\nEOF",
+        "gh pr create --body-file - <<EOF\nAgents never run \\`gh pr merge\\`\nEOF",
+        "python3 - <<'EOF'\ntext = \"Agents never run `gh pr merge`\"\nEOF",
+        "bash x.sh\ngh pr create --body-file - <<'EOF'\nNever run `gh pr merge`\nEOF",
+        'git commit -m "docs: notes of `date +%F`"',
+        "git add `git diff --name-only`",
     ],
 )
 def test_allowed_on_a_branch(repos, command):

@@ -20,18 +20,20 @@ VOLUME_REASON = "Blocked: this deletes Docker volumes, where the databases live.
 # .env and .env.local, but not .env.example, process.env or the regex "\.env".
 ENV_FILE = re.compile(r"(?<![\w.\\-])\.env(?!\.example\b)(?![\w-])", re.IGNORECASE)
 
-INTERPRETER = re.compile(r"(?<![\w.-])(python[\d.]*|node|(ba|z)?sh)\b")
+INTERPRETER = re.compile(r"(?<![\w.-])(python[\d.]*|node|(?P<shell>(ba|z)?sh))\b")
 HEREDOC = re.compile(
     r"^(?P<before>.*?)(?<!<)<<-?[ \t]*(?P<quote>['\"]?)(?P<end>\w+)(?P=quote)"
     r"(?P<after>[^\n]*)(?P<body>\n.*?)??\n[ \t]*(?P=end)\b",
     re.MULTILINE | re.DOTALL,
 )
-QUOTED = r"""'[^']*'|"(?:\\.|[^"\\])*\""""
+BACKTICKS = r"`(?:\\.|[^`\\])*`"
+QUOTED = rf"""'[^']*'|"(?:\\.|{BACKTICKS}|[^"\\`])*\""""
+SUBSTITUTION = re.compile(r"\$\((.*)\)", re.DOTALL)
 TOKEN = re.compile(
     rf"""(?P<comment>(?<![^\s;&|()])\#[^\n]*)
     |(?P<redirect>\d*[<>]+&?)
     |(?P<separator>[;&|()\n])
-    |(?P<word>(?:\\.|{QUOTED}|[^\s;&|()<>'"\\])+)""",
+    |(?P<word>(?:\\.|{QUOTED}|{BACKTICKS}|[^\s;&|()<>'"\\])+)""",
     re.VERBOSE | re.DOTALL,
 )
 # Words that only come before the real command.
@@ -56,25 +58,43 @@ def git(directory, *args):
 
 
 def unquote(word):
-    """The word as the program receives it, and the text inside its double quotes."""
-    in_double_quotes = []
+    """The word as the program receives it, and the parts where the shell runs commands."""
+    live = []
 
     def plain(match):
         if match[0][0] == "\\":
             return match[0][1]
+        if match[0][0] == "`":
+            live.append(match[0])
+            return match[0]
         if match[0][0] == '"':
-            in_double_quotes.append(match[0][1:-1])
+            live.append(match[0][1:-1])
         return match[0][1:-1]
 
-    text = re.sub(rf"\\.|{QUOTED}", plain, word, flags=re.DOTALL)
-    return text, " ".join(in_double_quotes)
+    text = re.sub(rf"\\.|{QUOTED}|{BACKTICKS}", plain, word, flags=re.DOTALL)
+    return text, " ".join(live)
+
+
+def in_backticks(text):
+    """Each command between backticks, except where the backtick is escaped."""
+    found = re.findall(rf"\\.|({BACKTICKS})", text, re.DOTALL)
+    return [command for command in found if command]
 
 
 def drop_heredoc(match):
     """A heredoc body is text, unless the same line hands it to an interpreter."""
-    if INTERPRETER.search(match["before"] + match["after"]):
-        return match[0]
-    return match["before"] + match["after"]
+    before, body = match["before"], match["body"] or ""
+    # Without quotes around its end word, the shell runs the backticks in any body.
+    live = [] if match["quote"] else in_backticks(body)
+    interpreter = INTERPRETER.search(before.rpartition("\n")[2] + match["after"])
+    if not interpreter:
+        text = before + match["after"]
+    elif interpreter["shell"]:
+        text = match[0]
+    else:
+        # Python and Node do not run backticks.
+        text = match[0].replace(body, body.replace("`", "^"))
+    return "\n".join([*live, text])
 
 
 class Shell:
@@ -98,9 +118,14 @@ class Shell:
                 after_redirect = True
                 continue
             elif token["word"]:
-                text, double_quoted = unquote(token["word"])
-                for inner in re.findall(r"\$\((.*)\)", double_quoted, re.DOTALL):
+                text, live = unquote(token["word"])
+                directory = self.directory
+                for inner in SUBSTITUTION.findall(live):
                     self.check(inner)
+                for inner in in_backticks(SUBSTITUTION.sub("", live)):
+                    self.check(re.sub(r"\\([`\\$])", r"\1", inner[1:-1]))
+                # A `cd` in there does not move the main command.
+                self.directory = directory
                 if after_redirect:
                     self.check_file(text)
                 else:
