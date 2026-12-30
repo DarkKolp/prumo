@@ -1,0 +1,28 @@
+{
+	"name": "prumo-frontend",
+	"private": true,
+	"engines": {
+		"node": "24.x"
+	},
+	"packageManager": "pnpm@10.34.10",
+	"scripts": {
+		"dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+		"build": "NEXT_TELEMETRY_DISABLED=1 next build",
+		"start": "NEXT_TELEMETRY_DISABLED=1 next start",
+		"check": "biome check . && NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
+		"fix": "biome check --write .",
+		"test": "pnpm build && playwright test"
+	},
+	"dependencies": {
+		"next": "16.5.3",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.12",
+		"@playwright/test": "1.66.1",
+		"@types/node": "24.19.5",
+		"@types/react": "19.3.4",
+		"typescript": "6.0.3"
+	}
+}

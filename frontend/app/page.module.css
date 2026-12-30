@@ -1,0 +1,16 @@
+.main {
+	min-height: 100dvh;
+	display: grid;
+	place-content: center;
+	gap: 8px;
+	padding: 24px;
+	text-align: center;
+}
+
+.main h1 {
+	font-size: 32px;
+}
+
+.main p {
+	color: var(--mut);
+}
