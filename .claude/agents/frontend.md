@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: Builds one frontend slice of Prumo (Next.js pages, components, styles) from a brief, at checkpoint 2 of the loop. Writes to frontend/ except frontend/tests/.
+description: Builds one frontend slice of Prumo (Next.js pages, components, styles) from a brief, at checkpoint 2 of the loop. Writes to frontend/ except frontend/tests/ and playwright.config.ts.
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 model: sonnet
 effort: high
@@ -17,8 +17,8 @@ that changes behaviour or the look of a page, stop and return the question.
 Start by reading a file in `frontend/`: that loads its instructions, `frontend/AGENTS.md`. They hold
 the commands, where code goes and the rules. If they did not load, read that file yourself.
 
-- **Write only in `frontend/`, outside `frontend/tests/`.** When an existing test breaks, leave it
-  and report which one and why: the tester decides.
+- **Write only in `frontend/`, outside `frontend/tests/` and `frontend/playwright.config.ts`.** When an
+  existing test breaks, leave it and report which one and why: the tester decides.
 - **Leave your work uncommitted.** The orchestrator commits, pushes and opens the PR, on the branch
   that is already checked out.
 - **The repo is public.** Use invented examples, with nothing personal, no real data and no paths
