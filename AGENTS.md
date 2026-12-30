@@ -36,7 +36,9 @@ Ask first, every time:
 
 The guard hook blocks commits on `main`, pushes to `main`, merging with `gh pr merge`, deleting
 Docker volumes, and opening `.env` files. It catches mistakes and is not a permission system: when
-it blocks you, change the approach or ask Nuno, never reword the command to get past it.
+it blocks you, change the approach or ask Nuno, never reword the command to get past it. It also
+blocks shell commands that only mention such a file: to write its name in a list or a doc, use the
+Edit tool. Never open the file itself.
 
 ## The loop
 
