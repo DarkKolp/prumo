@@ -6,6 +6,10 @@
 	--mut: light-dark(#5f5d59, #a5a39e);
 }
 
+* {
+	box-sizing: border-box;
+}
+
 body {
 	margin: 0;
 	font:
