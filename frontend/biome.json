@@ -8,6 +8,7 @@
 			"!.next",
 			"!node_modules",
 			"!next-env.d.ts",
+			"!lib/api-types.d.ts",
 			"!test-results",
 			"!playwright-report"
 		]
