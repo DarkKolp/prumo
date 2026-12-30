@@ -30,9 +30,14 @@ open the PR, and push fixes until CI is green. No further permission is needed f
 Ask first, every time:
 
 - **merging**, including auto-merge: it is always Nuno's;
-- **deploying**, or updating the live copy with `backend/scripts/update-live.sh`;
+- **deploying** in any way other than Nuno's merge, or updating the live copy with
+  `backend/scripts/update-live.sh`;
 - touching the live folder (`prumo-live/`), its database or any `.env`;
 - widening the contract: a new goal, or a change it lists as out of scope.
+
+**A merge to `main` publishes the new frontend** on Vercel, in front of the live API and its real data.
+It does not update that API. When a page needs a backend change, use two PRs and say so in the contract:
+merge the backend one and update the live copy, and only then merge the page.
 
 The guard hook blocks commits on `main`, pushes to `main`, merging with `gh pr merge`, deleting
 Docker volumes, and opening `.env` files. It catches mistakes and is not a permission system: when

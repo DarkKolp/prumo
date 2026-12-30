@@ -20,7 +20,7 @@ and to understand every piece of it. It is a work in progress.
 | ✅ | Home | Shopping list, recipes, weekly menu, "ingredient still to buy" alert |
 | ✅ | AI agent | Chat in the site, tools, lasting memory, conversations kept in Postgres |
 | ⏳ | Agent evals | A test set of real requests, scored against the real model |
-| ⏳ | Deploy | VPS, Docker Compose, HTTPS |
+| ⏳ | Deploy | New frontend on Vercel; then a VPS, Docker Compose and HTTPS for the API |
 
 ## What works today
 
@@ -136,6 +136,22 @@ again, or the checks fail:
 (cd backend && uv run python -m scripts.openapi)
 (cd frontend && pnpm types)
 ```
+
+### Publishing the new frontend
+
+It runs on [Vercel](https://vercel.com), and the API stays where it is, at an https address that Vercel
+can reach (a tunnel such as [ngrok](https://ngrok.com) is enough).
+
+1. Import the repo in Vercel, with `frontend` as the **Root Directory**. The first build fails: it has
+   no `API_URL` yet.
+2. Add `API_URL` with the API's address, as a **Secret** and for **Production** only, then redeploy.
+
+From then on, every merge to `main` publishes the page. `frontend/vercel.json` turns off the previews of
+all other branches, so that unmerged code never reaches real data. Vercel does not wait for the checks
+on `main`: require them on the pull request.
+
+To go back, use **Instant Rollback** in Vercel, or merge a pull request that reverts the change. After a
+rollback, merges stop being published until you undo it. The free plan goes back one version only.
 
 ### Keeping real data apart from development
 
