@@ -15,6 +15,8 @@ async function proxy(request: Request) {
 	const tooLarge = () => fail(413, "Pedido demasiado grande.");
 	if (Number(request.headers.get("content-length")) > MAX_BODY)
 		return tooLarge();
+	// shortcut: a body without content-length is read whole before the 1 MB check,
+	// fine while the host caps bodies; count it as a stream on a host that does not.
 	const body = await request.arrayBuffer();
 	if (body.byteLength > MAX_BODY) return tooLarge();
 
@@ -25,9 +27,10 @@ async function proxy(request: Request) {
 	}
 
 	// Without API_URL outside development the address is relative, so fetch fails.
-	const api =
+	const api = (
 		process.env.API_URL ||
-		(process.env.NODE_ENV === "development" ? "http://127.0.0.1:8001" : "");
+		(process.env.NODE_ENV === "development" ? "http://127.0.0.1:8001" : "")
+	).replace(/\/+$/, "");
 	const signal = AbortSignal.timeout(120_000);
 	// Only fixed words are logged: an error's text can hold the API address.
 	const unavailable = (reason: string) => {

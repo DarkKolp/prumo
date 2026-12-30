@@ -32,9 +32,11 @@ async function load(
 	supabase: SupabaseClient,
 	setView: Dispatch<SetStateAction<View>>,
 ) {
-	// Only a view still loading takes the outcome: a SIGNED_OUT meanwhile wins.
-	const show = (next: View) =>
-		setView((view) => (view.name === "loading" ? next : view));
+	// This load's own view: once anything replaces it, the answer is too late.
+	const mine: View = { name: "loading" };
+	setView(mine);
+	const show = (next: View) => setView((view) => (view === mine ? next : view));
+	let token: string | undefined;
 	try {
 		const { data, error } = await supabase.auth.getSession();
 		if (error) {
@@ -42,13 +44,18 @@ async function load(
 		} else if (!data.session) {
 			show({ name: "form" });
 		} else {
-			const spaces = await get("/spaces", data.session.access_token);
+			token = data.session.access_token;
+			const spaces = await get("/spaces", token);
 			show({ name: "spaces", spaces });
 		}
 	} catch (error) {
 		if (error instanceof ApiError && error.status === 401) {
 			show(ENDED);
-			await supabase.auth.signOut({ scope: "local" });
+			// Someone may have signed in since: only the refused session ends.
+			const { data } = await supabase.auth.getSession();
+			if (data.session?.access_token === token) {
+				await supabase.auth.signOut({ scope: "local" });
+			}
 		} else {
 			show({ name: "unreachable" });
 		}
@@ -110,15 +117,19 @@ export function Session() {
 			});
 			return;
 		}
-		setView({ name: "loading" });
 		await load(supabase, setView);
 	}
 
 	async function signOut() {
 		// The form goes up first, so SIGNED_OUT does not call this an ended session.
-		setView({ name: "form" });
-		const supabase = await getSupabase();
-		await supabase?.auth.signOut({ scope: "local" });
+		// Disabled meanwhile: removing the session can take a while.
+		setView({ name: "form", sending: true });
+		try {
+			const supabase = await getSupabase();
+			await supabase?.auth.signOut({ scope: "local" });
+		} finally {
+			setView({ name: "form" });
+		}
 	}
 
 	switch (view.name) {
