@@ -73,8 +73,8 @@ piece per PR, tests included.
 | orchestrator | `.github/`, `.claude/`, docs and instruction files |
 | `backend` | `backend/`, except `backend/tests/` |
 | `backend-tester` | `backend/tests/` |
-| `frontend` | `frontend/`, except `frontend/tests/` |
-| `frontend-tester` | `frontend/tests/` |
+| `frontend` | `frontend/`, except `frontend/tests/` and `frontend/playwright.config.ts` |
+| `frontend-tester` | `frontend/tests/`, `frontend/playwright.config.ts` |
 | `reviewer` | nothing |
 
 - **Check it:** after each agent, `git status --short` lists only files from its row.

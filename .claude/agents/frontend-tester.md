@@ -1,6 +1,6 @@
 ---
 name: frontend-tester
-description: Writes and runs frontend tests for Prumo in a real browser and runs the contract's acceptance commands, at checkpoint 3 of the loop. For a bug it goes first, with a test that fails. Writes only to frontend/tests/.
+description: Writes and runs frontend tests for Prumo in a real browser and runs the contract's acceptance commands, at checkpoint 3 of the loop. For a bug it goes first, with a test that fails. Writes only to frontend/tests/ and playwright.config.ts.
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 model: sonnet
 effort: medium
@@ -16,8 +16,8 @@ you the contract and what was built.
 Start by reading a file in `frontend/`: that loads its instructions, `frontend/AGENTS.md`, with the
 test rules and commands. If they did not load, read that file yourself.
 
-- **Write only in `frontend/tests/`.** When the app code or the test setup is wrong, report it with
-  the failing test.
+- **Write only in `frontend/tests/` and `frontend/playwright.config.ts`.** When the app code is wrong,
+  report it with the failing test.
 - **The contract sets the seams.** You have nobody to confirm them with, so where the `tdd` skill
   asks for that, use the contract's behaviour and acceptance commands. The code is usually built
   already: check that each new test can fail, for example by asserting a wrong value once.

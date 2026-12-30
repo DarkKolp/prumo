@@ -25,6 +25,7 @@ wherever a step says contract. The PR says it was the short path and why behavio
 3. Write the contract so that every line can be checked by a command or by looking at a page.
    - Name the old assertions that may change, instead of limiting the lines of a diff.
    - For an endpoint, give the answer for each invalid input and for an empty result.
+   - Before the contract promises how a framework or a tool behaves, try it in a scratch folder.
 4. After Nuno's yes, `git switch -c type/short-name`.
 
 ## 2. Build
@@ -39,7 +40,9 @@ wherever a step says contract. The PR says it was the short path and why behavio
    `frontend/` yourself: CI fails when the types are stale.
 4. If a page changed, open it yourself in the browser at 375px and 1280px wide: no unwanted scroll,
    nothing cut off, no console errors. If not, it goes back to the specialist.
-5. Once it passes, commit, so that the next agent starts from a clean status.
+5. Once it passes, commit, so that the next agent starts from a clean status. Never put
+   a commit in the same command as an edit or a commit of instruction files: if auto mode blocks that
+   part, nothing in the command runs.
 
 ## 3. Test
 
