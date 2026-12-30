@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("home page shows the title and the sentence, with no errors and no scroll", async ({
+test("home page shows the title and the login, with no errors and no scroll", async ({
 	page,
 }) => {
 	const problems: string[] = [];
@@ -18,9 +18,10 @@ test("home page shows the title and the sentence, with no errors and no scroll",
 	await expect(
 		page.getByRole("heading", { level: 1, name: "Prumo" }),
 	).toBeVisible();
-	await expect(
-		page.getByText("A nova versão do Prumo está a ser construída aqui."),
-	).toBeVisible();
+	await expect(page.getByLabel("Email")).toBeVisible();
+	await expect(page.getByLabel("Password")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+	await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
 	expect(problems).toEqual([]);
 
 	const scroll = await page.evaluate(() => ({
