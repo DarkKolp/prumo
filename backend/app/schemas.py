@@ -6,6 +6,15 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class ConfigOut(BaseModel):
+    supabase_url: str | None
+    supabase_publishable_key: str | None
+
+
+class HealthOut(BaseModel):
+    status: str
+
+
 class SpaceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -229,6 +238,10 @@ class ShoppingItemOut(BaseModel):
     name: str
     quantity: str | None
     bought: bool
+
+
+class ClearBoughtOut(BaseModel):
+    deleted: int
 
 
 class IngredientIn(BaseModel):

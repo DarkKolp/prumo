@@ -14,7 +14,7 @@ merge.**
 | Path | What it is |
 |---|---|
 | `backend/` | FastAPI, Postgres, the LangGraph agent and the current static page. Read `backend/AGENTS.md` before working there |
-| `frontend/` | The new Next.js frontend: so far one placeholder page. Read `frontend/AGENTS.md` before working there |
+| `frontend/` | The new Next.js frontend: so far the login and a list of your spaces. Read `frontend/AGENTS.md` before working there |
 | `.github/workflows/` | CI. The jobs named `pytest` and `frontend` are the checks that `main` requires: keep their names |
 | `.claude/hooks/` | `guard.py`, the hook that blocks dangerous commands, and its test |
 | `.claude/settings.json` | Hook registration and agent limits, shared by everyone who clones |

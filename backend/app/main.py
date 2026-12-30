@@ -10,6 +10,7 @@ from app.agent.checkpoint import checkpointer, pool
 from app.agent.router import router as agent_router
 from app.config import settings
 from app.routers import home, routines, spaces, tasks
+from app.schemas import ConfigOut, HealthOut
 
 
 @asynccontextmanager
@@ -45,7 +46,7 @@ def invalid_value(request: Request, error: ValueError):
     return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
-@app.get("/config")
+@app.get("/config", response_model=ConfigOut)
 def public_config():
     """O que a página precisa para fazer login. Nada aqui é secreto."""
     return {
@@ -54,7 +55,7 @@ def public_config():
     }
 
 
-@app.get("/health")
+@app.get("/health", response_model=HealthOut)
 def check_status():
     return {"status": "ok"}
 

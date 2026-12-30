@@ -1,10 +1,11 @@
 import styles from "./page.module.css";
+import { Session } from "./session";
 
 export default function Home() {
 	return (
 		<main className={styles.main}>
 			<h1>Prumo</h1>
-			<p>A nova versão do Prumo está a ser construída aqui.</p>
+			<Session />
 		</main>
 	);
 }

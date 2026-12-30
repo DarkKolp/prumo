@@ -35,7 +35,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
    Never put the brief in the command: the shell runs what is between backticks.
 2. Read the report, then run `git status --short` yourself. A file outside the agent's row goes back
    to that agent.
-3. If an endpoint changed, update the API table in `README.md` yourself.
+3. If an endpoint or its schema changed, update the API table in `README.md` and run `pnpm types` from
+   `frontend/` yourself: CI fails when the types are stale.
 4. If a page changed, open it yourself in the browser at 375px and 1280px wide: no unwanted scroll,
    nothing cut off, no console errors. If not, it goes back to the specialist.
 5. Once it passes, commit, so that the next agent starts from a clean status.

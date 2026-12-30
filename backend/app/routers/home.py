@@ -9,6 +9,7 @@ from app.db import get_session
 from app.models import User
 from app.routers.common import found
 from app.schemas import (
+    ClearBoughtOut,
     MealOut,
     MealSet,
     RecipeCreate,
@@ -46,7 +47,7 @@ def add_shopping_item(
 
 
 # Antes de /shopping/{item_id}: senão "clear-bought" era lido como um id.
-@router.post("/shopping/clear-bought")
+@router.post("/shopping/clear-bought", response_model=ClearBoughtOut)
 def clear_bought(
     space_id: int,
     user: User = Depends(current_user),
