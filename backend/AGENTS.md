@@ -48,8 +48,8 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
   its limit through `app.services`. What a second domain needs moves to `common.py`.
 
 **API schema**
-- The frontend's types come from `openapi.json`: every endpoint declares its answer with
-  `response_model`, and a test fails when the file is stale.
+- The frontend's types come from `openapi.json`: every endpoint that answers with a
+  body declares it with `response_model`, and a test fails when the file is stale.
 
 **Agent**
 - Tools call services. The agent never opens a query or a table itself, so it has exactly the

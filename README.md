@@ -280,7 +280,7 @@ AGENTS.md       how AI agents build this app: the loop, its limits and who merge
   copies for "edit/delete following".
 - **Tests on real Postgres.** No SQLite stand-in, so the tests exercise the same database
   the app uses.
-- **In the new frontend, the browser never talks to the API.** A Next.js route passes on the path, the
-  token and the body, and nothing else: no cookies and no other headers. The API's address stays on
-  the server.
+- **In the new frontend, the browser never talks to the API.** A Next.js route passes on the path,
+  the query, the token, the content type and the body. No cookies, and nothing else the browser sent.
+  The API's address stays on the server.
 - **Config from the environment.** No secrets in the code; `.env` stays out of git.
