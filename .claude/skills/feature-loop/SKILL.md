@@ -30,10 +30,14 @@ wherever a step says contract. The PR says it was the short path and why behavio
 ## 2. Build
 
 1. Brief the specialist with the five parts from "Delegating", with the contract pasted in.
+   An agent created in this session may not be on the list yet. Run it with
+   `env -u CLAUDECODE claude -p --agent <name> --permission-mode auto "<brief>"`.
 2. Read the report, then run `git status --short` yourself. A file outside the agent's row goes back
    to that agent.
 3. If an endpoint changed, update the API table in `README.md` yourself.
-4. Once it passes, commit, so that the next agent starts from a clean status.
+4. If a page changed, open it yourself in the browser at 375px and 1280px wide: no unwanted scroll,
+   nothing cut off, no console errors.
+5. Once it passes, commit, so that the next agent starts from a clean status.
 
 ## 3. Test
 
