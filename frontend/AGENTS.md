@@ -29,6 +29,7 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 | `lib/api-types.d.ts` | Generated: never edit it by hand |
 | `app/globals.css` | The colours, as variables, and the base styles. Nothing about one component |
 | `<name>.module.css` | The styles of one page or component, next to it |
+| `vercel.json` | What Vercel publishes, and where it runs |
 | `tests/` | Browser tests |
 
 ## Rules
@@ -57,6 +58,12 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
   and `pnpm start` stop.
 - Anything in a `NEXT_PUBLIC_` variable is sent to the browser: never a secret.
 - The real `.env.local` is off limits, to read or edit. When it needs a new value, ask Nuno to add it.
+
+**Vercel**
+- Only `main` is published. Every other branch is turned off in `vercel.json` and stays that way: a
+  preview must never reach real data. The pattern is `**` because `*` skips names with a slash.
+- On Vercel, `API_URL` exists only for production and only Nuno types it. A new value needs a redeploy.
+- A request can take 300 s and carry 4.5 MB. The proxy stops before both.
 
 ## Tests
 
