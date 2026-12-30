@@ -26,3 +26,12 @@ GLOSSARY.md
 /.claude/agents/impeccable*
 /.claude/skills/impeccable*
 settings.local.json
+
+# Frontend
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.env*.local
