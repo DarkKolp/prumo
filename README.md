@@ -59,7 +59,9 @@ and to understand every piece of it. It is a work in progress.
 - **SQLAlchemy 2** + **Alembic** migrations
 - **PostgreSQL 17** in Docker Compose (development and tests)
 - **pytest**, running against a real Postgres database
-- Frontend: plain HTML, CSS and JavaScript, no build step
+- Frontend in use: plain HTML, CSS and JavaScript, no build step
+- New frontend, just started in `frontend/`: **Next.js 16**, **React 19** and **TypeScript**, checked
+  with **Biome** and tested in a real browser with **Playwright**
 - **LangGraph** for the agent, with its Postgres checkpointer for conversations
 - **OpenRouter** for the LLM; model, temperature and tools are set in `backend/app/agent/agents.toml`
 - **Langfuse** for agent traces (optional)
@@ -70,7 +72,7 @@ Planned: agent evals, a Hetzner VPS with Caddy, Supabase Postgres in production.
 
 ## Getting started
 
-You need [uv](https://docs.astral.sh/uv/) and Docker. Run every command from `backend/`.
+You need [uv](https://docs.astral.sh/uv/) and Docker. Run every command in this list from `backend/`.
 
 1. Create your `.env` from the example and fill in the values. `DATABASE_URL` must use
    the same user, password and database as the `POSTGRES_*` variables:
@@ -111,6 +113,18 @@ You need [uv](https://docs.astral.sh/uv/) and Docker. Run every command from `ba
 
    - Page: <http://localhost:8000>
    - API docs: <http://localhost:8000/docs>
+
+### The new frontend
+
+It is one placeholder page for now, and does not talk to the API yet. You need Node 24 and
+[pnpm](https://pnpm.io). From `frontend/`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Then open <http://localhost:3000>.
 
 ### Keeping real data apart from development
 
@@ -159,6 +173,14 @@ uv run pytest
 The tests need Postgres running (step 2). They use their own database, `<your db>_test`,
 which is created automatically and rebuilt from the models on every run, so they never
 touch your real data. The model is replaced by a fake one, so no API key is needed.
+
+From `frontend/`, the fast checks, then the browser test. It needs its browser installed once:
+
+```bash
+pnpm check
+pnpm exec playwright install --only-shell chromium
+pnpm test
+```
 
 ## API
 
@@ -222,6 +244,9 @@ backend/
   scripts/        update-live.sh: updates the live copy after a merge
   tests/          pytest suite (real Postgres, separate test database)
   compose.yaml    Postgres for development and tests
+frontend/
+  app/            pages, styles and the icon
+  tests/          browser tests
 .github/        GitHub Actions: runs the checks and the tests
 AGENTS.md       how AI agents build this app: the loop, its limits and who merges
 .claude/        settings and the guard hook that stops agents from risky commands

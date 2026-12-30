@@ -29,7 +29,7 @@ test rules and commands. If they did not load, read that file yourself.
 - **The repo is public.** Use invented names and data.
 - **When a hook or a permission blocks a command**, report the command and the reason. Rewording it
   to get through is not an option.
-- Stop every server you start, and only those.
+- Stop every server you start, by its process id and never by name, and stop no other.
 
 Done means every behaviour in the contract has a test, the whole suite was run, and each acceptance
 command was run.

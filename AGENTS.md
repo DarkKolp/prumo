@@ -14,12 +14,13 @@ merge.**
 | Path | What it is |
 |---|---|
 | `backend/` | FastAPI, Postgres, the LangGraph agent and the current static page. Read `backend/AGENTS.md` before working there |
-| `.github/workflows/` | CI. The job named `pytest` is the check that `main` requires: keep its name |
+| `frontend/` | The new Next.js frontend: so far one placeholder page. Read `frontend/AGENTS.md` before working there |
+| `.github/workflows/` | CI. The jobs named `pytest` and `frontend` are the checks that `main` requires: keep their names |
 | `.claude/hooks/` | `guard.py`, the hook that blocks dangerous commands, and its test |
 | `.claude/settings.json` | Hook registration and agent limits, shared by everyone who clones |
 | `GLOSSARY.md`, `MEMORY.md`, `TO-DO.md`, `CLAUDE.local.md`, `.claude/plans/` | Local files, absent from a clone. The glossary defines the domain terms: use its words in the interface and in contracts |
 
-`frontend/` (Next.js) does not exist yet. The static page lives in `backend/app/static/`.
+The page in use is still the static one, in `backend/app/static/`.
 
 ## What you may do alone
 
@@ -52,7 +53,6 @@ piece per PR, tests included.
 | 6. Done | orchestrator | PR body holds the contract, the evidence and the explanation | Nuno merges |
 
 **Load the `feature-loop` skill before starting any change**: it has the steps for each checkpoint.
-`backend`, `backend-tester` and `reviewer` are ready. The two frontend agents come with `frontend/`.
 
 - **Limit:** 3 failures at one checkpoint, or 5 in total. Then stop, show what was tried and ask. Fix
   the one line of the instruction files that would have prevented it.
@@ -71,8 +71,8 @@ piece per PR, tests included.
 | orchestrator | `.github/`, `.claude/`, docs and instruction files |
 | `backend` | `backend/`, except `backend/tests/` |
 | `backend-tester` | `backend/tests/` |
-| `frontend` | `frontend/`, except its tests |
-| `frontend-tester` | tests in `frontend/` |
+| `frontend` | `frontend/`, except `frontend/tests/` |
+| `frontend-tester` | `frontend/tests/` |
 | `reviewer` | nothing |
 
 - **Check it:** after each agent, `git status --short` lists only files from its row.

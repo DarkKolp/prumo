@@ -32,7 +32,7 @@ the commands, where code goes and the rules. If they did not load, read that fil
   need instead.
 - **When a hook or a permission blocks a command**, report the command and the reason. Rewording it
   to get through is not an option.
-- Stop every server you start, and only those.
+- Stop every server you start, by its process id and never by name, and stop no other.
 - Build what the brief asks and nothing beside it. Problems you notice elsewhere go in the report.
 
 Done means the fast checks, the build and the existing tests pass, or the report says which one
