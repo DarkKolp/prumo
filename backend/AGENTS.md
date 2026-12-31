@@ -70,7 +70,11 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 - Schema changes go in `app/models.py` plus a new Alembic migration:
   `uv run alembic revision --autogenerate -m "add x"`. Read the generated file before applying it.
   Migrations already on `main` are never rewritten.
-- Apply them **only to `prumo_dev`**. This prints the database name and nothing secret; anything
+- **Only add.** A migration drops or renames nothing, and a new column on an existing table is nullable
+  or has a server default: the previous version of the code must run on the new database.
+- One migration per PR. The reviewer's brief includes its SQL
+  (`uv run alembic upgrade <from>:<to> --sql`).
+- Apply migrations **only to `prumo_dev`**. This prints the database name and nothing secret; anything
   other than `prumo_dev` means stop and ask:
 
   ```bash
