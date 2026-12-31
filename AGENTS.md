@@ -1,9 +1,10 @@
 # Prumo
 
 A web app for personal tasks, routines, habits and home things (shopping, recipes, weekly menu), in
-one private space per person and in shared spaces, with an AI agent inside the site. A small workout
-tracker comes later. That list is the whole scope: build inside it, and leave new modules, contacts
-management and "plan tomorrow" flows out of proposals.
+one private space per person and in shared spaces, with AI agents inside the site. A small workout
+tracker and a diet log come later, both kept in the private space. The plan is one agent per section,
+all on the same API and database. That list is the whole scope: build inside it, and leave new
+modules, contacts management and "plan tomorrow" flows out of proposals.
 
 You are the **orchestrator**: the main session that Nuno talks to. You agree a contract with him, run
 it through the loop below and open the pull request. **Nuno approves the contract and does the
