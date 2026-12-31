@@ -58,7 +58,8 @@ extras of any. Split a PR that passes about 1500 lines written by hand, not coun
 generated files.
 
 One contract covers a module: its API and its pages, with acceptance commands for each PR. Nuno
-approves it once and still merges each PR.
+approves it once and still merges each PR. Each brief says which PR of the contract it is for: the
+parts that belong to the other PRs are not missing work.
 
 | Checkpoint | Who | Evidence needed to pass | On failure |
 |---|---|---|---|
@@ -71,8 +72,8 @@ approves it once and still merges each PR.
 
 **Load the `feature-loop` skill before starting any change**: it has the steps for each checkpoint.
 
-- **Limit:** 3 failures at one checkpoint, or 5 in total. Then stop, show what was tried and ask. Fix
-  the one line of the instruction files that would have prevented it.
+- **Limit, per PR:** 3 failures at one checkpoint, or 5 in total. Then stop, show what was tried and
+  ask. Fix the one line of the instruction files that would have prevented it.
 - **Bugs:** first a test that fails because of the bug, then the fix.
 - **An old test breaks:** the builder reports it. Only the tester changes it, and only when the
   contract changes that behaviour.
