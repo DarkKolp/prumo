@@ -173,11 +173,58 @@ To use the app every day while changing it, keep two copies side by side:
    uv run uvicorn app.main:app --reload --port 8001
    ```
 
-3. After each merge, update the live copy (macOS). It backs up the database, pulls `main`,
-   installs, migrates and restarts the app, and stops at the first error:
+3. After each merge, pull `main` here and update the live copy (macOS). Run it from this folder's
+   `backend/`, not from the one in `prumo-live/`, which the script itself replaces. It backs up the
+   database, pulls `main`, tries the migrations on a temporary copy of your data, and only then
+   migrates the real one and restarts the app. It stops at the first error:
 
    ```bash
    scripts/update-live.sh
+   ```
+
+The live copy runs in Docker (`compose.live.yaml`): the API, the ngrok tunnel and a daily backup. It
+uses the ngrok configuration already on your Mac, so sign in to ngrok there first. To have it
+all come back after a restart, turn on **Start Docker Desktop when you sign in** in Docker's settings.
+A database container created before this setup also needs its restart policy, once:
+`docker update --restart unless-stopped "$(docker compose ps -q db)"`.
+Logs: `docker compose -f compose.live.yaml logs api`.
+
+`BACKUP_DIR` keeps the 30 newest daily backups (`prumo-auto-<date>.sql`). Files with other names are
+never deleted.
+
+### Restoring a backup
+
+From `prumo-live/backend/`. What was written after the backup is lost, and the damaged database is kept
+under another name. Replace `your_db` with the name at the end of `DATABASE_URL`.
+
+1. Restore into a new database:
+
+   ```bash
+   docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" restored'
+   docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" restored' < backup.sql
+   ```
+
+2. Stop what uses the old one:
+
+   ```bash
+   docker compose -f compose.live.yaml stop api backup
+   ```
+
+3. Swap the names:
+
+   ```bash
+   docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" postgres' <<'SQL'
+   ALTER DATABASE "your_db" RENAME TO "your_db_broken";
+   ALTER DATABASE restored RENAME TO "your_db";
+   SQL
+   ```
+
+4. Bring the restored database up to the version of the code, and start again. If a migration did the
+   damage, go back to the commit before it first:
+
+   ```bash
+   uv run alembic upgrade head
+   docker compose -f compose.live.yaml up -d --build
    ```
 
 ## Checks and tests
@@ -269,9 +316,12 @@ backend/
       loop.py       the first, hand-written version of the tool-calling loop
     static/       the web page
   alembic/        database migrations
-  scripts/        update-live.sh: updates the live copy after a merge; openapi.py: writes openapi.json
+  scripts/        update-live.sh: updates the live copy after a merge; rehearse_migration.py: tries the
+                  migrations on a copy of the data; openapi.py: writes openapi.json
   tests/          pytest suite (real Postgres, separate test database)
-  compose.yaml    Postgres for development and tests
+  compose.yaml    Postgres
+  compose.live.yaml  the live copy: API, ngrok tunnel and daily backup
+  Dockerfile      the API's image, used by the live copy
   openapi.json    the API's schema (generated)
 frontend/
   app/            pages, styles and the icon

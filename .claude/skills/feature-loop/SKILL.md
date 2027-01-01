@@ -61,7 +61,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
    ```
 
    It shows only tracked files, so commit first, and check that the file is not empty.
-2. Start a **new** `reviewer` with the diff path, the contract and the rejected findings.
+2. Start a **new** `reviewer` with the diff path, the contract and the rejected findings. If the PR has a
+   migration, add its SQL: `uv run alembic upgrade <from>:<to> --sql`, from `backend/`.
 3. Decide each **Must fix** and **Should fix**: send it back to step 2, or reject it with a reason
    that names the code or the contract line that makes it wrong. **Nice to have** is optional.
 4. After any fix, run step 3 again, then a new round with a new diff. On the short path, or when the
