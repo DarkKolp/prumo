@@ -27,8 +27,8 @@ echo "4/7 Ensaio das migrações numa cópia"
 uv run python -m scripts.rehearse_migration "$backup"
 
 echo "5/7 Imagens"
-# As que não se constroem vêm já: uma descarga falhada para aqui, com a app antiga de pé.
-docker compose -f compose.live.yaml pull ngrok backup
+# O ngrok vem já: uma descarga falhada para aqui, com a app antiga de pé.
+docker compose -f compose.live.yaml pull ngrok
 docker compose -f compose.live.yaml build
 
 echo "6/7 Migrações"
@@ -45,4 +45,6 @@ docker compose -f compose.live.yaml up -d
 # --retry-all-errors: o Docker aceita a ligação antes de a app estar pronta, e depois corta-a.
 curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/health \
   || { echo "A app não arrancou. Ver: docker compose -f compose.live.yaml logs api" >&2; exit 1; }
+# O /health só prova a API: aqui vê-se se o túnel ou a cópia estão sempre a reiniciar.
+docker compose -f compose.live.yaml ps
 echo "Feito: http://localhost:8000"
