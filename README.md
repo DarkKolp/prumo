@@ -125,7 +125,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Then open <http://localhost:3000>. The browser calls `/api/...` on Next.js, which passes the request to
+Then open <http://localhost:3000>. To sign in without a Supabase account, start the API with
+`uv run uvicorn scripts.dev_login:app --reload --port 8001` instead. It accepts any `@example.com`
+address with the password `prumo-dev`, on this machine and on the `prumo_dev` database only.
+
+The browser calls `/api/...` on Next.js, which passes the request to
 the API. To use an API at another address, set `API_URL` when you start it. `pnpm build` and
 `pnpm start` stop without `API_URL`.
 
