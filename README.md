@@ -214,15 +214,17 @@ under another name. Replace `your_db` with the name at the end of `DATABASE_URL`
 
    ```bash
    docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" postgres' <<'SQL'
-   ALTER DATABASE your_db RENAME TO your_db_broken;
-   ALTER DATABASE restored RENAME TO your_db;
+   ALTER DATABASE "your_db" RENAME TO "your_db_broken";
+   ALTER DATABASE restored RENAME TO "your_db";
    SQL
    ```
 
-4. Start again:
+4. Bring the restored database up to the version of the code, and start again. If a migration did the
+   damage, go back to the commit before it first:
 
    ```bash
-   docker compose -f compose.live.yaml start api backup
+   uv run alembic upgrade head
+   docker compose -f compose.live.yaml up -d --build
    ```
 
 ## Checks and tests
