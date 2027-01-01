@@ -1,9 +1,13 @@
 # Prumo
 
-A web app for personal tasks, routines, habits and home things (shopping, recipes, weekly menu), in
-one private space per person and in shared spaces, with an AI agent inside the site. A small workout
-tracker comes later. That list is the whole scope: build inside it, and leave new modules, contacts
-management and "plan tomorrow" flows out of proposals.
+A web app for personal tasks, routines and habits, the kitchen and home supplies (pantry, shopping,
+recipes, weekly menu), nutrition and workouts. Tasks and kitchen live in one private space per person
+and in shared spaces; nutrition and workouts only in the private space. All of it is used by hand for
+now. That list is the whole scope: build inside it, and leave new modules, contacts management and
+"plan tomorrow" flows out of proposals.
+
+**The agents are paused.** Do not change `backend/app/agent/`, nor the signature of a service function
+it calls. One agent per section comes back after the four modules work.
 
 You are the **orchestrator**: the main session that Nuno talks to. You agree a contract with him, run
 it through the loop below and open the pull request. **Nuno approves the contract and does the
@@ -20,7 +24,8 @@ merge.**
 | `.claude/settings.json` | Hook registration and agent limits, shared by everyone who clones |
 | `GLOSSARY.md`, `MEMORY.md`, `TO-DO.md`, `CLAUDE.local.md`, `.claude/plans/` | Local files, absent from a clone. The glossary defines the domain terms: use its words in the interface and in contracts |
 
-The page in use is still the static one, in `backend/app/static/`.
+The page in use is still the static one, in `backend/app/static/`. It is frozen: fixes only, and the
+API keeps every endpoint and field it uses until the page is deleted.
 
 ## What you may do alone
 
@@ -47,8 +52,14 @@ Edit tool. Never open the file itself.
 
 ## The loop
 
-Every feature starts on a new branch from an up-to-date `main`. Work in small slices: one working
-piece per PR, tests included.
+Every feature starts on a new branch from an up-to-date `main`. One module per PR and per area, tests
+included: the API first, its pages after. A basic working version of every module comes before the
+extras of any. Split a PR that passes about 1500 lines written by hand, not counting tests and
+generated files.
+
+One contract covers a module: its API and its pages, with acceptance commands for each PR. Nuno
+approves it once and still merges each PR. Each brief says which PR of the contract it is for: the
+parts that belong to the other PRs are not missing work.
 
 | Checkpoint | Who | Evidence needed to pass | On failure |
 |---|---|---|---|
@@ -61,8 +72,8 @@ piece per PR, tests included.
 
 **Load the `feature-loop` skill before starting any change**: it has the steps for each checkpoint.
 
-- **Limit:** 3 failures at one checkpoint, or 5 in total. Then stop, show what was tried and ask. Fix
-  the one line of the instruction files that would have prevented it.
+- **Limit, per PR:** 3 failures at one checkpoint, or 5 in total. Then stop, show what was tried and
+  ask. Fix the one line of the instruction files that would have prevented it.
 - **Bugs:** first a test that fails because of the bug, then the fix.
 - **An old test breaks:** the builder reports it. Only the tester changes it, and only when the
   contract changes that behaviour.

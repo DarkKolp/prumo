@@ -27,8 +27,8 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 | `app/models.py`, `app/schemas.py` | SQLAlchemy tables; Pydantic requests and responses |
 | `app/auth.py` | `current_user`, which verifies the Supabase JWT |
 | `app/config.py` | Settings, read from environment variables |
-| `app/agent/` | The agent. `agents.toml` sets model and tools, `prompts/<name>.md` the system prompt |
-| `app/static/` | The current page: plain HTML, CSS and JavaScript |
+| `app/agent/` | The agent. `agents.toml` sets model and tools, `prompts/<name>.md` the system prompt. Paused: do not change it, nor the signature of a service function it calls |
+| `app/static/` | The current page: plain HTML, CSS and JavaScript. Frozen: fixes only, and the API keeps every endpoint and field it uses |
 
 ## Rules
 
@@ -70,7 +70,12 @@ Port 8000 and the folder `prumo-live/` belong to the live app: leave both alone.
 - Schema changes go in `app/models.py` plus a new Alembic migration:
   `uv run alembic revision --autogenerate -m "add x"`. Read the generated file before applying it.
   Migrations already on `main` are never rewritten.
-- Apply them **only to `prumo_dev`**. This prints the database name and nothing secret; anything
+- **Only add.** The `upgrade()` of a migration drops or renames nothing, and a new column on an
+  existing table is nullable or has a server default: the previous version of the code must run on the
+  new database.
+- One migration per PR. The reviewer's brief includes its SQL
+  (`uv run alembic upgrade <from>:<to> --sql`).
+- Apply migrations **only to `prumo_dev`**. This prints the database name and nothing secret; anything
   other than `prumo_dev` means stop and ask:
 
   ```bash
