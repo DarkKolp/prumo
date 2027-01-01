@@ -24,6 +24,7 @@ nothing else.
    ```
 
    - Port taken: someone else's server is on it. Ask before stopping it.
+   - No connection to the database: start Postgres with `docker compose up -d` from `backend/`.
    - Missing table or column: `prumo_dev` is behind. Migrate it as `backend/AGENTS.md` says.
 2. For the new frontend, also start `prumo-frontend` (`pnpm dev` from `frontend/`, port 3000).
 3. Open the page by the name `localhost`, never `127.0.0.1`: the login accepts only that origin.

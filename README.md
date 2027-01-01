@@ -321,7 +321,8 @@ backend/
     static/       the web page
   alembic/        database migrations
   scripts/        update-live.sh: updates the live copy after a merge; rehearse_migration.py: tries the
-                  migrations on a copy of the data; openapi.py: writes openapi.json
+                  migrations on a copy of the data; openapi.py: writes openapi.json; dev_login.py: runs the
+                  app with a test login
   tests/          pytest suite (real Postgres, separate test database)
   compose.yaml    Postgres
   compose.live.yaml  the live copy: API, ngrok tunnel and daily backup
@@ -334,7 +335,7 @@ frontend/
   tests/          browser tests
 .github/        GitHub Actions: runs the checks and the tests
 AGENTS.md       how AI agents build this app: the loop, its limits and who merges
-.claude/        settings and the guard hook that stops agents from risky commands
+.claude/        settings, skills and the guard hook that stops agents from risky commands
 ```
 
 ## Design notes
