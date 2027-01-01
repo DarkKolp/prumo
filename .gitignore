@@ -17,9 +17,10 @@ TO-DO.md
 GLOSSARY.md
 /.impeccable
 
-# .claude is private except for the shared harness: settings, hooks, agents and skills
+# .claude is private except for the shared harness: settings, servers, hooks, agents and skills
 /.claude/*
 !/.claude/settings.json
+!/.claude/launch.json
 !/.claude/hooks/
 !/.claude/agents/
 !/.claude/skills/

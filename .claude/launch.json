@@ -1,0 +1,45 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prumo-dev",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "--directory",
+        "backend",
+        "run",
+        "uvicorn",
+        "app.main:app",
+        "--reload",
+        "--port",
+        "8001"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "prumo-test",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "--directory",
+        "backend",
+        "run",
+        "uvicorn",
+        "scripts.dev_login:app",
+        "--reload",
+        "--port",
+        "8001"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "prumo-frontend",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "frontend",
+        "dev"
+      ],
+      "port": 3000
+    }
+  ]
+}

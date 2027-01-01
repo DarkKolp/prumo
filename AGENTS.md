@@ -21,6 +21,8 @@ merge.**
 | `frontend/` | The new Next.js frontend: so far the login and a list of your spaces. Read `frontend/AGENTS.md` before working there |
 | `.github/workflows/` | CI. The jobs named `pytest` and `frontend` are the checks that `main` requires: keep their names |
 | `.claude/hooks/` | `guard.py`, the hook that blocks dangerous commands, and its test |
+| `.claude/skills/` | `feature-loop`, the steps of the loop, and `try-app`, to sign in with a test account and use the app |
+| `.claude/launch.json` | The servers that the browser tools can start |
 | `.claude/settings.json` | Hook registration and agent limits, shared by everyone who clones |
 | `GLOSSARY.md`, `MEMORY.md`, `TO-DO.md`, `CLAUDE.local.md`, `.claude/plans/` | Local files, absent from a clone. The glossary defines the domain terms: use its words in the interface and in contracts |
 

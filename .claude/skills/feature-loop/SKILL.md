@@ -38,8 +38,9 @@ wherever a step says contract. The PR says it was the short path and why behavio
    to that agent.
 3. If an endpoint or its schema changed, update the API table in `README.md` and run `pnpm types` from
    `frontend/` yourself: CI fails when the types are stale.
-4. If a page changed, open it yourself in the browser at 375px and 1280px wide: no unwanted scroll,
-   nothing cut off, no console errors. If not, it goes back to the specialist.
+4. If a page changed, or an endpoint that a page uses, load the `try-app` skill: sign in with the test
+   account and use the change at 375px and 1280px wide. Unwanted scroll, something cut off or a
+   console error goes back to the specialist.
 5. Once it passes, commit, so that the next agent starts from a clean status. Never put
    a commit in the same command as an edit or a commit of instruction files: if auto mode blocks that
    part, nothing in the command runs.
