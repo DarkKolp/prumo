@@ -173,9 +173,10 @@ To use the app every day while changing it, keep two copies side by side:
    uv run uvicorn app.main:app --reload --port 8001
    ```
 
-3. After each merge, update the live copy (macOS). It backs up the database, pulls `main`, tries the
-   migrations on a temporary copy of your data, and only then migrates the real one and restarts the
-   app. It stops at the first error:
+3. After each merge, pull `main` here and update the live copy (macOS). Run it from this folder's
+   `backend/`, not from the one in `prumo-live/`, which the script itself replaces. It backs up the
+   database, pulls `main`, tries the migrations on a temporary copy of your data, and only then
+   migrates the real one and restarts the app. It stops at the first error:
 
    ```bash
    scripts/update-live.sh
@@ -184,6 +185,8 @@ To use the app every day while changing it, keep two copies side by side:
 The live copy runs in Docker (`compose.live.yaml`): the API, the ngrok tunnel and a daily backup. It
 uses the ngrok configuration already on your Mac, so sign in to ngrok there first. To have it
 all come back after a restart, turn on **Start Docker Desktop when you sign in** in Docker's settings.
+A database container created before this setup also needs its restart policy, once:
+`docker update --restart unless-stopped "$(docker compose ps -q db)"`.
 Logs: `docker compose -f compose.live.yaml logs api`.
 
 `BACKUP_DIR` keeps the 30 newest daily backups (`prumo-auto-<date>.sql`). Files with other names are
