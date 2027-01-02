@@ -211,6 +211,27 @@ class RoutineSaved(BaseModel):
     step: int
 
 
+# ---------- repetição e "Hoje" ----------
+
+
+class Repetition(BaseModel):
+    """Os dias da semana (0 = segunda ... 6 = domingo) em que uma tarefa se repete,
+    e o último dia. É o que se lê e o que se envia para mudar."""
+
+    weekdays: list[int] = Field(min_length=1)
+    until: date
+
+    _weekdays = field_validator("weekdays")(_sorted_weekdays)
+
+
+class TodayOut(BaseModel):
+    day: date
+    overdue: list[TaskOut]
+    tasks: list[TaskOut]
+    ending: list[TaskOut]
+    routines: list[RoutineOut]
+
+
 # ---------- Casa: compras, receitas e ementa ----------
 
 

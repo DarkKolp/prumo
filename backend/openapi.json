@@ -515,6 +515,129 @@
         ]
       }
     },
+    "/today": {
+      "get": {
+        "summary": "List Today",
+        "operationId": "list_today_today_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{task_id}/repetition": {
+      "get": {
+        "summary": "Get Repetition",
+        "operationId": "get_repetition_tasks__task_id__repetition_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Repetition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set Repetition",
+        "operationId": "set_repetition_tasks__task_id__repetition_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Repetition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskOut"
+                  },
+                  "title": "Response Set Repetition Tasks  Task Id  Repetition Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tasks/{task_id}": {
       "patch": {
         "summary": "Update Task",
@@ -2295,6 +2418,30 @@
         "title": "RecipeSave",
         "description": "Para editar: a receita inteira (os ingredientes enviados substituem os antigos)."
       },
+      "Repetition": {
+        "properties": {
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Weekdays"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekdays",
+          "until"
+        ],
+        "title": "Repetition",
+        "description": "Os dias da semana (0 = segunda ... 6 = domingo) em que uma tarefa se repete,\ne o último dia. É o que se lê e o que se envia para mudar."
+      },
       "Reply": {
         "properties": {
           "reply": {
@@ -3098,6 +3245,52 @@
         "type": "object",
         "title": "TaskUpdate",
         "description": "Só os campos enviados são alterados. `time: null` apaga a hora."
+      },
+      "TodayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "overdue": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "type": "array",
+            "title": "Overdue"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "ending": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "type": "array",
+            "title": "Ending"
+          },
+          "routines": {
+            "items": {
+              "$ref": "#/components/schemas/RoutineOut"
+            },
+            "type": "array",
+            "title": "Routines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "overdue",
+          "tasks",
+          "ending",
+          "routines"
+        ],
+        "title": "TodayOut"
       },
       "ValidationError": {
         "properties": {

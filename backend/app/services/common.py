@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 from app.models import SpaceMember
 
 # Maior intervalo que se pode listar de uma vez (a página pede no máximo um mês ou uma semana).
@@ -10,6 +12,11 @@ UNSET = object()
 
 class NotMemberError(Exception):
     """A pessoa não é membro do espaço."""
+
+
+def lisbon_day(moment):
+    """O dia em Lisboa num instante com fuso (o servidor pode estar noutro)."""
+    return moment.astimezone(ZoneInfo("Europe/Lisbon")).date()
 
 
 def _check_range(start, end):

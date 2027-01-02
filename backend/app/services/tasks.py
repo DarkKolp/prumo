@@ -2,13 +2,16 @@ import uuid
 from datetime import timedelta
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
 from app.models import Tag, Task
 from app.services.common import UNSET, _check_range, require_member
 
 MAX_REPEAT_DAYS = 366
+
+# A ordem de qualquer lista de tarefas: dia, hora (sem hora no fim) e criação.
+TASK_ORDER = (Task.day, Task.time.nulls_last(), Task.id)
 
 # "one": só esta tarefa. "following": esta e as seguintes da mesma série (repetição).
 Scope = Literal["one", "following"]
@@ -55,6 +58,28 @@ def _series_targets(session, task, scope):
     return [task]
 
 
+def _repeat_days(day, until, weekdays):
+    """Os dias de `day` a `until` (os dois contam) que calham em `weekdays`."""
+    if until < day:
+        raise ValueError("'until' must not be before 'day'")
+    span = (until - day).days + 1
+    if span > MAX_REPEAT_DAYS:
+        raise ValueError(f"A series can span at most {MAX_REPEAT_DAYS} days")
+    if not weekdays or any(w not in range(7) for w in weekdays):
+        raise ValueError("weekdays must be numbers from 0 (Monday) to 6 (Sunday)")
+    days = [day + timedelta(days=i) for i in range(span)]
+    days = [d for d in days if d.weekday() in weekdays]
+    if not days:
+        raise ValueError("No day in the range matches the chosen weekdays")
+    return days
+
+
+def _series_of(task):
+    if task.series_id is None:
+        raise ValueError("Esta tarefa não é repetida.")
+    return task.series_id
+
+
 # ---------- tarefas ----------
 
 
@@ -88,34 +113,71 @@ def create_repeating_tasks(
     em `weekdays` (0 = segunda ... 6 = domingo). Ficam todas com o mesmo series_id.
     `routine_id` é usado por `add_routine_step`: as cópias ficam passos dessa rotina."""
     require_member(session, user_id, space_id)
-    if until < day:
-        raise ValueError("'until' must not be before 'day'")
-    if (until - day).days > MAX_REPEAT_DAYS:
-        raise ValueError(f"A series can span at most {MAX_REPEAT_DAYS} days")
-    if not weekdays or any(w not in range(7) for w in weekdays):
-        raise ValueError("weekdays must be numbers from 0 (Monday) to 6 (Sunday)")
-
+    days = _repeat_days(day, until, weekdays)
     tags = _tags_from_ids(session, space_id, tag_ids)
     series_id = uuid.uuid4().hex
-    tasks = []
-    current = day
-    while current <= until:
-        if current.weekday() in weekdays:
-            tasks.append(
-                Task(
-                    space_id=space_id,
-                    title=title,
-                    day=current,
-                    time=time,
-                    series_id=series_id,
-                    routine_id=routine_id,
-                    tags=list(tags),
-                )
-            )
-        current += timedelta(days=1)
-    if not tasks:
-        raise ValueError("No day in the range matches the chosen weekdays")
+    tasks = [
+        Task(
+            space_id=space_id,
+            title=title,
+            day=current,
+            time=time,
+            series_id=series_id,
+            routine_id=routine_id,
+            tags=list(tags),
+        )
+        for current in days
+    ]
+    session.add_all(tasks)
+    session.commit()
+    return tasks
 
+
+def get_repetition(session, user_id, task_id):
+    """Até quando vai a repetição desta tarefa, e em que dias da semana calham as
+    cópias dos últimos 7 dias dela. None se a tarefa não existir."""
+    task = _task_for(session, user_id, task_id)
+    if task is None:
+        return None
+    days = session.scalars(
+        select(Task.day).where(Task.series_id == _series_of(task))
+    ).all()
+    until = max(days)
+    weekdays = {d.weekday() for d in days if (until - d).days < 7}
+    return {"weekdays": sorted(weekdays), "until": until}
+
+
+def set_repetition(session, user_id, task_id, weekdays, until):
+    """Do dia desta tarefa em diante, troca as cópias por fazer por uma em cada um dos
+    `weekdays` até `until`. As feitas ficam, e o dia delas não recebe outra.
+    Devolve as criadas, ou None se a tarefa não existir."""
+    task = _task_for(session, user_id, task_id)
+    if task is None:
+        return None
+    series_id = _series_of(task)
+    # Um pedido de cada vez por série, até ao commit. Só depois do lock se lê: assim
+    # vê-se o que o pedido anterior criou ou apagou.
+    session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtextextended(series_id, 0)))
+    )
+    task = session.get(Task, task_id, populate_existing=True)
+    if task is None:
+        return None
+    days = _repeat_days(task.day, until, weekdays)
+    # O que as novas herdam lê-se antes de apagar: esta tarefa pode ir com as outras.
+    copy = {
+        "space_id": task.space_id,
+        "title": task.title,
+        "time": task.time,
+        "routine_id": task.routine_id,
+        "series_id": series_id,
+    }
+    tags = list(task.tags)
+    ahead = (Task.series_id == series_id, Task.day >= task.day)
+    # "Por fazer" decide-se no próprio DELETE: uma marcada entretanto não se perde.
+    session.execute(delete(Task).where(*ahead, Task.done.is_(False)))
+    kept = set(session.scalars(select(Task.day).where(*ahead, Task.done)))
+    tasks = [Task(day=d, tags=list(tags), **copy) for d in days if d not in kept]
     session.add_all(tasks)
     session.commit()
     return tasks
@@ -127,7 +189,7 @@ def list_tasks_by_day(session, user_id, space_id, day):
         select(Task)
         .where(Task.space_id == space_id, Task.day == day)
         .options(selectinload(Task.tags))
-        .order_by(Task.id)
+        .order_by(*TASK_ORDER)
     )
     result = session.scalars(tasks)
     return result.all()
@@ -141,7 +203,7 @@ def list_tasks_between(session, user_id, space_id, start, end):
         select(Task)
         .where(Task.space_id == space_id, Task.day >= start, Task.day <= end)
         .options(selectinload(Task.tags))
-        .order_by(Task.day, Task.id)
+        .order_by(*TASK_ORDER)
     )
     return session.scalars(tasks).all()
 

@@ -126,6 +126,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Today */
+        get: operations["list_today_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{task_id}/repetition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Repetition */
+        get: operations["get_repetition_tasks__task_id__repetition_get"];
+        /** Set Repetition */
+        put: operations["set_repetition_tasks__task_id__repetition_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{task_id}": {
         parameters: {
             query?: never;
@@ -650,6 +685,20 @@ export interface components {
              */
             ingredients: components["schemas"]["IngredientIn"][];
         };
+        /**
+         * Repetition
+         * @description Os dias da semana (0 = segunda ... 6 = domingo) em que uma tarefa se repete,
+         *     e o último dia. É o que se lê e o que se envia para mudar.
+         */
+        Repetition: {
+            /** Weekdays */
+            weekdays: number[];
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
         /** Reply */
         Reply: {
             /** Reply */
@@ -927,6 +976,22 @@ export interface components {
             done?: boolean | null;
             /** Tag Ids */
             tag_ids?: number[] | null;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Overdue */
+            overdue: components["schemas"]["TaskOut"][];
+            /** Tasks */
+            tasks: components["schemas"]["TaskOut"][];
+            /** Ending */
+            ending: components["schemas"]["TaskOut"][];
+            /** Routines */
+            routines: components["schemas"]["RoutineOut"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -1248,6 +1313,92 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_today_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+        };
+    };
+    get_repetition_tasks__task_id__repetition_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Repetition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_repetition_tasks__task_id__repetition_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Repetition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
