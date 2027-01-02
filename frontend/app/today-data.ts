@@ -1,0 +1,275 @@
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { ApiError, api, ok, type Schemas } from "../lib/api";
+
+export type Day = Schemas["TodayOut"];
+type Task = Schemas["TaskOut"];
+export type Routine = Schemas["RoutineOut"];
+/** Done tasks of the last 7 days, and the habits as they were 7 days ago. */
+export type History = { day: string; done: Task[]; routines: Routine[] };
+type Change = (day: Day) => Day;
+export type Act = (
+	change: Change,
+	send: () => Promise<unknown>,
+	/** Read once it is saved: only `send` knows what it did. */
+	success?: () => string,
+) => void;
+
+/* Dates. An ISO day is read as UTC midnight, so no time zone can move it. */
+
+export const addDays = (day: string, days: number) =>
+	new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+
+const long = new Intl.DateTimeFormat("pt-PT", {
+	weekday: "long",
+	day: "numeric",
+	month: "long",
+	timeZone: "UTC",
+});
+/** "segunda, 4 de janeiro" */
+export const longDate = (day: string) =>
+	long.format(new Date(day)).replace("-feira", "");
+export const weekday = (day: string) => longDate(day).split(",")[0];
+/** "4 jan": Portuguese month names shorten to their first three letters. */
+export const shortDate = (day: string) =>
+	`${Number(day.slice(8))} ${longDate(day).split(" de ")[1].slice(0, 3)}`;
+
+/** "09:00:00" as "9:00" */
+export const hour = (time: string) => time.slice(0, 5).replace(/^0/, "");
+
+/* The clock of Lisbon, "2027-01-04 15:10", and the width of the window. */
+
+const lisbon = new Intl.DateTimeFormat("sv-SE", {
+	timeZone: "Europe/Lisbon",
+	dateStyle: "short",
+	timeStyle: "short",
+});
+
+export function useClock() {
+	const [now, setNow] = useState(() => lisbon.format(new Date()));
+	useEffect(() => {
+		const timer = setInterval(() => setNow(lisbon.format(new Date())), 5000);
+		return () => clearInterval(timer);
+	}, []);
+	return now;
+}
+
+const WIDE = "(min-width: 900px)";
+const watchWidth = (changed: () => void) => {
+	const query = matchMedia(WIDE);
+	query.addEventListener("change", changed);
+	return () => query.removeEventListener("change", changed);
+};
+
+export function useWide() {
+	return useSyncExternalStore(
+		watchWidth,
+		() => matchMedia(WIDE).matches,
+		() => false,
+	);
+}
+
+/* Changes: what a tap does to the day before the API has answered. */
+
+const byTime = (a: Task, b: Task) =>
+	(a.time ?? "99").localeCompare(b.time ?? "99") || a.id - b.id;
+
+export const setDone =
+	(id: number, done: boolean): Change =>
+	(day) => {
+		const one = (task: Task) => (task.id === id ? { ...task, done } : task);
+		return {
+			...day,
+			tasks: day.tasks.map(one),
+			overdue: day.overdue.map(one),
+			routines: day.routines.map((routine) => {
+				if (!routine.tasks.some((task) => task.id === id)) return routine;
+				const tasks = routine.tasks.map(one);
+				const count = tasks.filter((task) => task.done).length;
+				return {
+					...routine,
+					tasks,
+					done: count,
+					complete: count >= routine.total,
+				};
+			}),
+		};
+	};
+
+export const moveToToday =
+	(id: number): Change =>
+	(day) => {
+		const task = day.overdue.find((one) => one.id === id);
+		if (!task) return day;
+		return {
+			...day,
+			overdue: day.overdue.filter((one) => one.id !== id),
+			tasks: [...day.tasks, { ...task, day: day.day }].sort(byTime),
+		};
+	};
+
+export const addCount =
+	(id: number, delta: number): Change =>
+	(day) => ({
+		...day,
+		routines: day.routines.map((routine) => {
+			if (routine.id !== id) return routine;
+			const done = routine.done + delta;
+			return {
+				...routine,
+				done,
+				complete: done >= routine.total,
+				week: routine.week.map((one) =>
+					one.day === day.day ? { ...one, done } : one,
+				),
+			};
+		}),
+	});
+
+/* Loading and saving. */
+
+// A space the person was removed from answers 404: the others still count.
+function gone(error: unknown) {
+	if (error instanceof ApiError && error.status === 404) return [];
+	throw error;
+}
+
+async function loadHistory(
+	day: string,
+	spaces: Schemas["SpaceOut"][],
+): Promise<History> {
+	const [tasks, routines] = await Promise.all([
+		Promise.all(
+			spaces.map(({ id }) =>
+				ok(
+					api.GET("/tasks", {
+						params: {
+							query: { space_id: id, start: addDays(day, -6), end: day },
+						},
+					}),
+				).catch(gone),
+			),
+		),
+		Promise.all(
+			spaces.map(({ id }) =>
+				ok(
+					api.GET("/routines", {
+						params: { query: { space_id: id, day: addDays(day, -7) } },
+					}),
+				).catch(gone),
+			),
+		),
+	]);
+	return {
+		day,
+		done: tasks.flat().filter((task) => task.done && task.routine_id === null),
+		routines: routines.flat(),
+	};
+}
+
+const failure = (error: unknown) =>
+	error instanceof ApiError && error.status === 404
+		? "Já não existe, ou deixaste de ter acesso."
+		: "Não consegui guardar. Ficou como estava.";
+
+// Outside the page: a save still on its way when it goes is waited for by the next one.
+// It never rejects, so a save that failed does not stop those behind it.
+let queue = Promise.resolve();
+
+/**
+ * What is on screen is the last answer of the API plus the taps still on their way.
+ * Once none is, everything is asked again, so rings and bars agree with the server.
+ */
+export function useToday(
+	spaces: Schemas["SpaceOut"][],
+	date: string,
+	time: string,
+) {
+	const [server, setServer] = useState<Day>();
+	const [changes, setChanges] = useState<Change[]>([]);
+	const [history, setHistory] = useState<History | "failed">();
+	const [stale, setStale] = useState(false);
+	const [message, setMessage] = useState<{ error: boolean; text: string }>();
+	const latest = useRef(0);
+	const sending = useRef(0);
+
+	const load = useCallback(async () => {
+		const mine = ++latest.current;
+		// An answer older than a newer request, or than a tap, is dropped.
+		const current = () => mine === latest.current;
+		let day: string;
+		// Asked before a save ends, the day would not have it.
+		await queue;
+		try {
+			const answer = await ok(api.GET("/today"));
+			if (!Array.isArray(answer.tasks)) throw new Error("not a day");
+			if (!current()) return;
+			setServer(answer);
+			setStale(false);
+			day = answer.day;
+		} catch {
+			if (current()) setStale(true);
+			return;
+		}
+		try {
+			const past = await loadHistory(day, spaces);
+			if (current()) setHistory(past);
+		} catch {
+			if (!current()) return;
+			// A history of the same day stays on screen.
+			setHistory((old) =>
+				old !== "failed" && old?.day === day ? old : "failed",
+			);
+		}
+	}, [spaces]);
+
+	useEffect(() => {
+		load();
+	}, [load]);
+
+	// The day turned in Lisbon with the page in front: ask, and again each minute
+	// while the API, behind the device's clock, still answers the day before.
+	const behind = server && server.day !== date ? time : "";
+	useEffect(() => {
+		if (behind) load();
+	}, [load, behind]);
+
+	useEffect(() => {
+		const back = () => {
+			if (document.visibilityState === "visible") load();
+		};
+		document.addEventListener("visibilitychange", back);
+		return () => document.removeEventListener("visibilitychange", back);
+	}, [load]);
+
+	const act: Act = (change, send, success) => {
+		latest.current++;
+		sending.current++;
+		setMessage(undefined);
+		setChanges((list) => [...list, change]);
+		// One at a time, in the order of the taps: an untick never overtakes its tick.
+		queue = queue.then(async () => {
+			try {
+				await send();
+				setServer((day) => day && change(day));
+				const text = success?.();
+				// A tap that failed is still said: a later success does not wipe it.
+				if (text)
+					setMessage((old) => (old?.error ? old : { error: false, text }));
+			} catch (error) {
+				setMessage({ error: true, text: failure(error) });
+			}
+			setChanges((list) => list.filter((one) => one !== change));
+			if (--sending.current === 0) load();
+		});
+	};
+
+	const data = server && changes.reduce((day, change) => change(day), server);
+	const saving = changes.length > 0;
+	return { data, history, stale, message, saving, act, load };
+}
