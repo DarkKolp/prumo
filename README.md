@@ -274,12 +274,15 @@ A space or task you are not a member of answers 404.
 | `GET` / `POST` | `/spaces/{id}/members` | List members, or add one by email |
 | `DELETE` | `/spaces/{id}/members/{user_id}` | Remove a member, or leave |
 | `GET` | `/health` | Health check |
+| `GET` | `/today` | Today in every space of yours: tasks, overdue, repetitions about to end, routines |
 | `POST` | `/tasks` | Create a task in a space (`space_id`) for a day |
 | `POST` | `/tasks/repeat` | Create one copy per chosen weekday until a date |
 | `GET` | `/tasks?space_id=&day=` or `&start=&end=` | List tasks for a day or a date range (max 400 days) |
 | `PATCH` | `/tasks/{id}?scope=one\|following` | Edit a task, or it and the later ones in its series |
 | `DELETE` | `/tasks/{id}?scope=one\|following` | Delete a task, or it and the later ones in its series |
 | `POST` | `/tasks/{id}/complete` | Mark as done |
+| `GET` | `/tasks/{id}/repetition` | The weekdays and the last day of a repeated task |
+| `PUT` | `/tasks/{id}/repetition` | Change its weekdays or last day, from this copy on. Done copies stay |
 | `POST` | `/tasks/{id}/move-to-tomorrow` | Move to the next day |
 | `GET` | `/tags?space_id=` | List the tags of a space |
 | `POST` | `/tags` | Create a tag (or return the existing one) |

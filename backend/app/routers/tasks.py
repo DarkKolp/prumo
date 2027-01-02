@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -8,7 +8,16 @@ from app.auth import current_user
 from app.db import get_session
 from app.models import User
 from app.routers.common import found
-from app.schemas import TagCreate, TagOut, TaskCreate, TaskOut, TaskRepeat, TaskUpdate
+from app.schemas import (
+    Repetition,
+    TagCreate,
+    TagOut,
+    TaskCreate,
+    TaskOut,
+    TaskRepeat,
+    TaskUpdate,
+    TodayOut,
+)
 from app.services import Scope
 
 router = APIRouter()
@@ -58,6 +67,38 @@ def list_tasks(
     if start is not None and end is not None:
         return services.list_tasks_between(session, user.id, space_id, start, end)
     raise HTTPException(status_code=422, detail="Use 'day', or both 'start' and 'end'")
+
+
+@router.get("/today", response_model=TodayOut)
+def list_today(
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    day = services.lisbon_day(datetime.now(UTC))
+    return services.list_today(session, user.id, day)
+
+
+@router.get("/tasks/{task_id}/repetition", response_model=Repetition)
+def get_repetition(
+    task_id: int,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    repetition = services.get_repetition(session, user.id, task_id)
+    return found(repetition, "Task not found")
+
+
+@router.put("/tasks/{task_id}/repetition", response_model=list[TaskOut])
+def set_repetition(
+    task_id: int,
+    body: Repetition,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    tasks = services.set_repetition(
+        session, user.id, task_id, body.weekdays, body.until
+    )
+    return found(tasks, "Task not found")
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
