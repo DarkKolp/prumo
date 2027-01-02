@@ -170,6 +170,10 @@ const failure = (error: unknown) =>
 		? "Já não existe, ou deixaste de ter acesso."
 		: "Não consegui guardar. Ficou como estava.";
 
+// Outside the page: a save still on its way when it goes is waited for by the next one.
+// It never rejects, so a save that failed does not stop those behind it.
+let queue = Promise.resolve();
+
 /**
  * What is on screen is the last answer of the API plus the taps still on their way.
  * Once none is, everything is asked again, so rings and bars agree with the server.
@@ -182,13 +186,14 @@ export function useToday(spaces: Schemas["SpaceOut"][], date: string) {
 	const [message, setMessage] = useState<{ error: boolean; text: string }>();
 	const latest = useRef(0);
 	const sending = useRef(0);
-	const queue = useRef(Promise.resolve());
 
 	const load = useCallback(async () => {
 		const mine = ++latest.current;
 		// An answer older than a newer request, or than a tap, is dropped.
 		const current = () => mine === latest.current && sending.current === 0;
 		let day: string;
+		// Asked before a save ends, the day would not have it.
+		await queue;
 		try {
 			const answer = await ok(api.GET("/today"));
 			if (!Array.isArray(answer.tasks)) throw new Error("not a day");
@@ -232,7 +237,7 @@ export function useToday(spaces: Schemas["SpaceOut"][], date: string) {
 		setMessage(undefined);
 		setChanges((list) => [...list, change]);
 		// One at a time, in the order of the taps: an untick never overtakes its tick.
-		queue.current = queue.current.then(async () => {
+		queue = queue.then(async () => {
 			try {
 				await send();
 				setServer((day) => day && change(day));
