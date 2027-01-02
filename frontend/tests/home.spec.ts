@@ -31,3 +31,30 @@ test("home page shows the title and the login, with no errors and no scroll", as
 	expect(scroll.width).toBeLessThanOrEqual(phone.width);
 	expect(scroll.height).toBeLessThanOrEqual(phone.height);
 });
+
+test('"/" sends to "/perfil" with a temporary redirect', async ({
+	page,
+	request,
+}) => {
+	const response = await request.get("/", { maxRedirects: 0 });
+	// 307, never 308: a browser would keep it after "Hoje" takes "/".
+	expect(response.status()).toBe(307);
+	expect(response.headers().location).toBe("/perfil");
+	await page.goto("/");
+	await expect(page).toHaveURL("/perfil");
+});
+
+test("the page background follows the device's colour scheme", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const brightness = async (colorScheme: "light" | "dark") => {
+		await page.emulateMedia({ colorScheme });
+		const colour = await page
+			.locator("body")
+			.evaluate((body) => getComputedStyle(body).backgroundColor);
+		const [red, green, blue] = (colour.match(/\d+/g) ?? []).map(Number);
+		return red + green + blue;
+	};
+	expect(await brightness("light")).toBeGreaterThan(await brightness("dark"));
+});

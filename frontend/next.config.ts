@@ -7,6 +7,10 @@ import {
 const nextConfig: NextConfig = {
 	agentRules: false,
 	experimental: { agentUpgrade: false },
+	// Until "Hoje" takes "/". Temporary: browsers keep a permanent redirect.
+	redirects: async () => [
+		{ source: "/", destination: "/perfil", permanent: false },
+	],
 };
 
 export default function config(phase: string): NextConfig {

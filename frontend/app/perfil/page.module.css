@@ -1,0 +1,67 @@
+.page {
+	flex: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 12px;
+	width: 100%;
+	max-width: 600px;
+	margin-inline: auto;
+	padding: 16px 16px 24px;
+}
+
+/* On a phone, "Sair" goes after the spaces. */
+.account {
+	display: contents;
+}
+
+.who {
+	padding: 4px 0 12px;
+	overflow-wrap: anywhere;
+}
+
+.email {
+	font: var(--wide-font);
+	font-weight: 700;
+	font-stretch: 118%;
+	letter-spacing: -0.035em;
+}
+
+.leave {
+	order: 1;
+	min-height: 52px;
+	font-size: 16px;
+}
+
+@media (min-width: 900px) {
+	.page {
+		grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+		gap: 16px;
+		max-width: 1080px;
+		margin-inline: 0;
+		padding: 24px 24px 24px 16px;
+	}
+
+	.page h1 {
+		grid-column: 1 / -1;
+	}
+
+	.spaces {
+		grid-area: 2 / 1;
+	}
+
+	.account {
+		display: grid;
+		align-content: start;
+		gap: 16px;
+		grid-area: 2 / 2;
+		padding: 16px 18px;
+		border-radius: 22px;
+		background: var(--card);
+		box-shadow: var(--shadow);
+	}
+
+	.who {
+		padding: 0;
+	}
+}
