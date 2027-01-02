@@ -582,6 +582,12 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 8px;
+	/* It lies over the page: a tap goes through to what is under it, seen or not. */
+	pointer-events: none;
+}
+
+.page .messages button {
+	pointer-events: auto;
 }
 
 .messages p,

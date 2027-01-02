@@ -201,7 +201,7 @@ export function useToday(
 	const load = useCallback(async () => {
 		const mine = ++latest.current;
 		// An answer older than a newer request, or than a tap, is dropped.
-		const current = () => mine === latest.current && sending.current === 0;
+		const current = () => mine === latest.current;
 		let day: string;
 		// Asked before a save ends, the day would not have it.
 		await queue;
@@ -228,13 +228,12 @@ export function useToday(
 		}
 	}, [spaces]);
 
-	// On opening, and when the day turns in Lisbon with the page in front.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `date` is the trigger
 	useEffect(() => {
 		load();
-	}, [load, date]);
+	}, [load]);
 
-	// A device clock ahead of the API's: ask again each minute until the API turns too.
+	// The day turned in Lisbon with the page in front: ask, and again each minute
+	// while the API, behind the device's clock, still answers the day before.
 	const behind = server && server.day !== date ? time : "";
 	useEffect(() => {
 		if (behind) load();
@@ -258,7 +257,10 @@ export function useToday(
 			try {
 				await send();
 				setServer((day) => day && change(day));
-				if (success) setMessage({ error: false, text: success() });
+				const text = success?.();
+				// A tap that failed is still said: a later success does not wipe it.
+				if (text)
+					setMessage((old) => (old?.error ? old : { error: false, text }));
 			} catch (error) {
 				setMessage({ error: true, text: failure(error) });
 			}
