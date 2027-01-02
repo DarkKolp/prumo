@@ -4,22 +4,41 @@ import {
 	isAuthRetryableFetchError,
 	type SupabaseClient,
 } from "@supabase/supabase-js";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
+	createContext,
 	type Dispatch,
 	type FormEvent,
 	type SetStateAction,
+	use,
 	useEffect,
 	useState,
 } from "react";
-import { ApiError, get } from "../lib/api";
-import type { components } from "../lib/api-types";
+import { ApiError, api, ok, type Schemas } from "../lib/api";
 import { getSupabase } from "../lib/auth";
-import styles from "./page.module.css";
+import { Icon, Plumb } from "./icons";
+import styles from "./session.module.css";
+import ui from "./ui.module.css";
+
+type Account = {
+	email: string;
+	spaces: Schemas["SpaceOut"][];
+	signOut: () => void;
+};
+
+const AccountContext = createContext<Account>({
+	email: "",
+	spaces: [],
+	signOut: () => {},
+});
+
+export const useAccount = () => use(AccountContext);
 
 type View =
 	| { name: "loading" }
-	| { name: "form"; error?: string; sending?: boolean }
-	| { name: "spaces"; spaces: components["schemas"]["SpaceOut"][] }
+	| { name: "form"; error?: string; wrong?: boolean; sending?: boolean }
+	| { name: "in"; email: string; spaces: Schemas["SpaceOut"][] }
 	| { name: "unreachable" }
 	| { name: "unconfigured" };
 
@@ -36,7 +55,6 @@ async function load(
 	const mine: View = { name: "loading" };
 	setView(mine);
 	const show = (next: View) => setView((view) => (view === mine ? next : view));
-	let token: string | undefined;
 	try {
 		const { data, error } = await supabase.auth.getSession();
 		if (error) {
@@ -44,25 +62,19 @@ async function load(
 		} else if (!data.session) {
 			show({ name: "form" });
 		} else {
-			token = data.session.access_token;
-			const spaces = await get("/spaces", token);
-			show({ name: "spaces", spaces });
+			const email = data.session.user.email ?? "";
+			const spaces = await ok(api.GET("/spaces"));
+			show({ name: "in", email, spaces });
 		}
 	} catch (error) {
-		if (error instanceof ApiError && error.status === 401) {
-			show(ENDED);
-			// Someone may have signed in since: only the refused session ends.
-			const { data } = await supabase.auth.getSession();
-			if (data.session?.access_token === token) {
-				await supabase.auth.signOut({ scope: "local" });
-			}
-		} else {
-			show({ name: "unreachable" });
-		}
+		// A refused session is ended where every call is made, in lib/api.ts.
+		const refused = error instanceof ApiError && error.status === 401;
+		show(refused ? ENDED : { name: "unreachable" });
 	}
 }
 
-export function Session() {
+/** The gate of every page: the login without a session, the frame and page with one. */
+export function Session({ children }: { children: React.ReactNode }) {
 	const [view, setView] = useState<View>({ name: "loading" });
 
 	useEffect(() => {
@@ -108,12 +120,13 @@ export function Session() {
 			})
 			.catch((thrown) => ({ error: thrown }));
 		if (error) {
+			const wrong = error.code === "invalid_credentials";
 			setView({
 				name: "form",
-				error:
-					error.code === "invalid_credentials"
-						? "Email ou password errados."
-						: "Não consegui entrar. Tenta outra vez.",
+				wrong,
+				error: wrong
+					? "Email ou password errados."
+					: "Não consegui entrar. Tenta outra vez.",
 			});
 			return;
 		}
@@ -133,37 +146,120 @@ export function Session() {
 	}
 
 	switch (view.name) {
-		case "loading":
-			return <p role="status">A carregar…</p>;
-		case "unconfigured":
+		case "in":
 			return (
-				<p role="alert" className={styles.error}>
-					O login não está configurado na API.
-				</p>
-			);
-		case "unreachable":
-			return (
-				<>
-					<p role="alert" className={styles.error}>
-						Não consegui ligar ao Prumo.
-					</p>
-					{/* A reload, because supabase-js keeps a failed refresh for 60 s. */}
-					<button type="button" onClick={() => window.location.reload()}>
-						Tentar outra vez
-					</button>
-				</>
+				<AccountContext value={{ ...view, signOut }}>
+					<Frame>{children}</Frame>
+				</AccountContext>
 			);
 		case "form":
+			return <Login view={view} onSubmit={signIn} />;
+		default:
 			return (
-				<form className={styles.form} onSubmit={signIn}>
+				<main className={styles.wait}>
+					<h1>Prumo</h1>
+					{view.name === "loading" ? (
+						<p role="status">A carregar…</p>
+					) : (
+						<p role="alert" className={styles.alert}>
+							{view.name === "unconfigured"
+								? "O login não está configurado na API."
+								: "Não consegui ligar ao Prumo."}
+						</p>
+					)}
+					{view.name === "unreachable" ? (
+						// A reload, because supabase-js keeps a failed refresh for 60 s.
+						<button
+							type="button"
+							className={ui.btn}
+							onClick={() => window.location.reload()}
+						>
+							Tentar outra vez
+						</button>
+					) : null}
+				</main>
+			);
+	}
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
+	const path = usePathname();
+	return (
+		<div className={styles.frame}>
+			<nav className={styles.nav} aria-label="Principal">
+				<div className={styles.brand}>
+					<Plumb />
+					Prumo
+				</div>
+				<Link
+					href="/perfil"
+					aria-current={path === "/perfil" ? "page" : undefined}
+				>
+					<Icon name="user" />
+					Perfil
+				</Link>
+			</nav>
+			{children}
+		</div>
+	);
+}
+
+const PARTS = [
+	["Tarefas", "o dia por horas, rotinas e hábitos", "var(--hoje)"],
+	["Cozinha", "compras, despensa, receitas e ementa", "var(--cozinha)"],
+	["Treino", "modelos, séries e pesos", "var(--treino)"],
+	["Comida", "calorias e macros de cada dia", "var(--comida)"],
+];
+
+function Login({
+	view,
+	onSubmit,
+}: {
+	view: Extract<View, { name: "form" }>;
+	onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+	const invalid = view.wrong
+		? { "aria-invalid": true, "aria-describedby": "login-error" }
+		: {};
+	return (
+		<div className={styles.door}>
+			<header className={styles.thread}>
+				<ul aria-label="O que há no Prumo">
+					{PARTS.map(([name, about, colour]) => (
+						<li key={name} style={{ color: colour }}>
+							<b>{name}</b>
+							<span>{about}</span>
+						</li>
+					))}
+				</ul>
+				<Plumb className={styles.bob} />
+				<div className={styles.word}>
+					<h1>Prumo</h1>
+					<p>O dia, a casa e o corpo no mesmo fio.</p>
+				</div>
+			</header>
+			<main className={styles.gate}>
+				<h2>Entrar</h2>
+				<form className={styles.form} onSubmit={onSubmit}>
 					{view.error ? (
-						<p role="alert" className={styles.error}>
-							{view.error}
+						<p
+							role="alert"
+							id="login-error"
+							className={`${ui.notice} ${ui.error}`}
+						>
+							<Icon name="warning" />
+							<span>{view.error}</span>
 						</p>
 					) : null}
 					<label>
 						Email
-						<input name="email" type="email" autoComplete="email" required />
+						<input
+							name="email"
+							type="email"
+							autoComplete="email"
+							required
+							{...invalid}
+						/>
 					</label>
 					<label>
 						Password
@@ -172,26 +268,14 @@ export function Session() {
 							type="password"
 							autoComplete="current-password"
 							required
+							{...invalid}
 						/>
 					</label>
-					<button type="submit" disabled={view.sending}>
+					<button type="submit" className={ui.btn} disabled={view.sending}>
 						Entrar
 					</button>
 				</form>
-			);
-		case "spaces":
-			return (
-				<>
-					<h2>Os teus espaços</h2>
-					<ul className={styles.spaces}>
-						{view.spaces.map((space) => (
-							<li key={space.id}>{space.name}</li>
-						))}
-					</ul>
-					<button type="button" className={styles.quiet} onClick={signOut}>
-						Sair
-					</button>
-				</>
-			);
-	}
+			</main>
+		</div>
+	);
 }

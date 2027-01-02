@@ -1,24 +1,104 @@
 :root {
-	color-scheme: dark;
+	color-scheme: light dark;
 	--bg: light-dark(#e9e8e5, #0e0e0f);
 	--card: light-dark(#f8f7f5, #1b1b1d);
 	--fg: light-dark(#1f1f1f, #efeeeb);
 	--mut: light-dark(#5f5d59, #a5a39e);
 	--err: light-dark(#a3261d, #ff8f85);
+	--field: light-dark(#e6e4e0, #29292c);
+	--hair: light-dark(#1f1f1f1a, #ffffff17);
+	--on: light-dark(#ffffff, #141415);
+	--hoje: light-dark(#c2410c, #fb923c);
+	--hoje-txt: light-dark(#9a3412, #ffa75f);
+	--hoje-soft: color-mix(in srgb, var(--hoje) 15%, var(--card));
+	--cozinha: light-dark(#2b6a4f, #74c9a1);
+	--treino: light-dark(#4a5bc7, #9fb0ff);
+	--comida: light-dark(#b8326f, #f08fbf);
+	--err-soft: color-mix(in srgb, var(--err) 15%, var(--card));
+	--shadow:
+		0 1px 2px light-dark(#0000000d, #00000059),
+		0 8px 24px light-dark(#0000000d, #00000038);
+	--wide-font: 750 28px / 1.1 var(--font-archivo), system-ui, sans-serif;
 }
 
-* {
+*,
+*::before,
+*::after {
 	box-sizing: border-box;
+}
+
+html {
+	/* A focused control never ends up under the bottom bar. */
+	scroll-padding-bottom: 80px;
 }
 
 body {
 	margin: 0;
+	padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 	font:
-		600 15px / 1.45 system-ui,
-		-apple-system,
-		"Segoe UI",
-		Roboto,
+		500 15px / 1.4 var(--font-archivo),
+		system-ui,
 		sans-serif;
+	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
 	color: var(--fg);
 	background: var(--bg);
+	caret-color: var(--hoje);
+}
+
+h1,
+h2,
+p,
+ul {
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+}
+
+ul {
+	list-style: none;
+}
+
+h1 {
+	font: var(--wide-font);
+	font-stretch: 115%;
+	letter-spacing: -0.025em;
+}
+
+h2 {
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+b {
+	font-weight: 650;
+}
+
+button,
+input {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+::selection {
+	background: var(--hoje);
+	color: var(--on);
+}
+
+:focus-visible {
+	outline: 2.5px solid var(--hoje);
+	outline-offset: 2px;
 }
