@@ -211,8 +211,15 @@ test("a tick that fails goes back and says so, a step too", async ({
 	page,
 	request,
 }) => {
-	await open(page, request, {
-		tasks: [task("Regar os vasos"), task("Arrumar a mesa", { routine_id: 1 })],
+	const bins = task("Pôr o lixo", { day: "2027-01-07", series_id: "invented" });
+	const { sent } = await open(page, request, {
+		tasks: [
+			task("Regar os vasos"),
+			task("Arrumar a mesa", { routine_id: 1 }),
+			bins,
+		],
+		ending: [bins.id],
+		repetitions: { [bins.id]: { weekdays: [3], until: "2027-01-07" } },
 		routines: [routine(1, "Noite"), habit(2, "Água", 8, "copos")],
 	});
 	for (const [title, ring] of [
@@ -243,6 +250,26 @@ test("a tick that fails goes back and says so, a step too", async ({
 		"Não consegui guardar. Ficou como estava.",
 	);
 	await expect(card(page, "Hábitos")).toContainText("0 de 8 copos");
+	await page.unroute("**/api/routines/*/count");
+
+	// A later success does not wipe the failure of an earlier tap.
+	const first = await hold(page, "**/api/tasks/*", (route) =>
+		answer(route, 500, { detail: "Invented" }),
+	);
+	await button(page, "Concluir: Regar os vasos").click();
+	await fold(page, "Acaba em breve").click();
+	await button(page, "Prolongar: Pôr o lixo").click();
+	const reloaded = page.waitForResponse("**/api/today");
+	first.release();
+	await (await reloaded).finished();
+	expect((await sent()).map((one) => one.method)).toEqual(["PUT"]);
+	await expect(alert(page)).toHaveText(
+		"Não consegui guardar. Ficou como estava.",
+	);
+	await expect(page.getByText(/^Prolongada/)).toHaveCount(0);
+	// The next tap does.
+	await button(page, "Mais 1: Água").click();
+	await expect(alert(page)).toHaveCount(0);
 });
 
 test('"Para hoje" moves an old task, "Prolongar" adds 28 days across the year', async ({
@@ -609,6 +636,81 @@ test("past midnight it asks each minute until the API turns the day too", async 
 	});
 	await page.waitForTimeout(500);
 	expect(asks).toBe(before);
+});
+
+test("past midnight it asks once when the API has turned the day too", async ({
+	page,
+	request,
+}) => {
+	const next = "2027-01-05";
+	const { world, save } = await open(page, request, {}, `${DAY}T23:59:50Z`);
+	await page.waitForLoadState("networkidle");
+	await save({ ...world, day: next });
+	let asks = 0;
+	page.on("request", (one) => {
+		if (one.url().endsWith("/api/today")) asks++;
+	});
+	await page.clock.setFixedTime(`${next}T00:00:05Z`);
+	await expect(page.getByRole("main")).toContainText("terça, 5 de janeiro", {
+		timeout: 10_000,
+	});
+	// A second request would be on its way by now.
+	await page.waitForTimeout(500);
+	expect(asks).toBe(1);
+});
+
+test("taps go through the messages that lie over the page", async ({
+	page,
+	request,
+}) => {
+	const { sent } = await open(page, request, {
+		// Enough above and below to put "+" anywhere on the screen.
+		tasks: Array.from({ length: 10 }, (_, index) => task(`Recado ${index}`)),
+		routines: [
+			habit(1, "Água", 8, "copos"),
+			habit(2, "Leitura", 20, "páginas"),
+			habit(3, "Passeio", 2, "voltas"),
+		],
+	});
+	await expect(bars(page)).toBeVisible();
+	const slow = await hold(page, "**/api/routines/*/count");
+
+	// "+" just above the tabs, where the messages show.
+	const tabs = await page
+		.getByRole("navigation", { name: "Principal" })
+		.boundingBox();
+	const plus = button(page, "Mais 1: Água");
+	const start = await plus.boundingBox();
+	if (!tabs || !start) throw new Error("not on screen");
+	await page.evaluate(
+		(by) => window.scrollBy(0, by),
+		start.y + start.height / 2 - (tabs.y - 30),
+	);
+	const box = await plus.boundingBox();
+	if (!box) throw new Error("not on screen");
+	const x = box.x + box.width / 2;
+	const y = box.y + box.height / 2;
+	expect(Math.abs(y - (tabs.y - 30))).toBeLessThan(2);
+
+	const saving = page.getByText("A guardar…");
+	const habits = card(page, "Hábitos");
+	// The mouse, not the button: whatever is on top gets the click.
+	await page.mouse.click(x, y);
+	await page.mouse.click(x, y);
+	await expect(habits).toContainText("2 de 8 copos");
+	await expect(saving).toBeVisible();
+	// The line does lie over the point about to be clicked.
+	const line = await saving.locator("..").boundingBox();
+	if (!line) throw new Error("not on screen");
+	expect(y).toBeGreaterThan(line.y);
+	expect(y).toBeLessThan(line.y + line.height);
+	await page.mouse.click(x, y);
+	await expect(habits).toContainText("3 de 8 copos");
+
+	slow.release();
+	await expect.poll(async () => (await sent()).length).toBe(3);
+	await page.reload();
+	await expect(habits).toContainText("3 de 8 copos");
 });
 
 test.describe("with the browser in another time zone", () => {
