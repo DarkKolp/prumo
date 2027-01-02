@@ -117,8 +117,9 @@ You need [uv](https://docs.astral.sh/uv/) and Docker. Run every command in this 
 
 ### The new frontend
 
-For now it only signs you in and lists your spaces. You need Node 24, [pnpm](https://pnpm.io) and the
-API on port 8001 (step 6, with `--port 8001`). From `frontend/`:
+For now it signs you in and shows your day: tasks, routines, habits and the last 7 days. You need
+Node 24, [pnpm](https://pnpm.io) and the API on port 8001 (step 6, with `--port 8001`). From
+`frontend/`:
 
 ```bash
 pnpm install --frozen-lockfile
