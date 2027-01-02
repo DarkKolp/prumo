@@ -1,6 +1,16 @@
 import ui from "./ui.module.css";
 
 const ICONS = {
+	today: (
+		<>
+			<circle cx="12" cy="12" r="9" />
+			<path d="M8 12.5l2.7 2.7L16 9.5" />
+		</>
+	),
+	check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+	down: <path d="M5 9l7 7 7-7" />,
+	plus: <path d="M12 5v14M5 12h14" />,
+	minus: <path d="M5 12h14" />,
 	user: (
 		<>
 			<circle cx="12" cy="8" r="4" />

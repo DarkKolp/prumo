@@ -7,11 +7,15 @@
 	--err: light-dark(#a3261d, #ff8f85);
 	--field: light-dark(#e6e4e0, #29292c);
 	--hair: light-dark(#1f1f1f1a, #ffffff17);
+	--track: light-dark(#dcdad6, #323236);
+	--edge: light-dark(#1f1f1f8c, #ffffff70);
 	--on: light-dark(#ffffff, #141415);
 	--hoje: light-dark(#c2410c, #fb923c);
 	--hoje-txt: light-dark(#9a3412, #ffa75f);
 	--hoje-soft: color-mix(in srgb, var(--hoje) 15%, var(--card));
 	--cozinha: light-dark(#2b6a4f, #74c9a1);
+	--cozinha-txt: light-dark(#235941, #85d4af);
+	--cozinha-soft: color-mix(in srgb, var(--cozinha) 15%, var(--card));
 	--treino: light-dark(#4a5bc7, #9fb0ff);
 	--comida: light-dark(#b8326f, #f08fbf);
 	--err-soft: color-mix(in srgb, var(--err) 15%, var(--card));

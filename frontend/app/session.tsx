@@ -209,6 +209,10 @@ function Frame({ children }: { children: React.ReactNode }) {
 					<Plumb />
 					Prumo
 				</div>
+				<Link href="/" aria-current={path === "/" ? "page" : undefined}>
+					<Icon name="today" />
+					Hoje
+				</Link>
 				<Link
 					href="/perfil"
 					aria-current={path === "/perfil" ? "page" : undefined}
