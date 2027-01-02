@@ -28,17 +28,15 @@ wherever a step says contract. The PR says it was the short path and why behavio
    - Before the contract promises how a framework or a tool behaves, try it in a scratch folder.
 4. After Nuno's yes, `git switch -c type/short-name`.
 
-**New pages:** before step 2 of their PR:
+**New pages** (only in a session of the Claude desktop app): before step 2 of their PR:
 
-1. Start `designer` with what each screen must do and show, the words of the glossary, the canvas and a
-   scratch folder.
-2. It cannot see what it drew. Open its files in a browser yourself, and send back what is cut off or
-   broken before showing Nuno the canvas.
+1. Start `designer` with what each screen must do and show, the words of the glossary, the canvas (a
+   private link) and a scratch folder.
+2. It cannot see what it drew. After every version, save its files from the canvas with `read_file`, open
+   them in a browser, and send back what is cut off or broken before showing Nuno.
 3. Nuno comments on the canvas or edits it. Send the comments to the same agent until Nuno approves.
-4. Save the approved artboards to the scratch folder with `read_file`, and name those files in the brief
-   for `frontend`.
-
-The link of the canvas is private: it stays out of the repo and the PR.
+4. Just before briefing `frontend`, save the approved artboards with `read_file` and name those files in
+   the brief.
 
 ## 2. Build
 

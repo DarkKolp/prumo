@@ -105,7 +105,7 @@ happen while the API is being built.
 - **Report:** what changed, each check with its result line, open risks. No pasted logs.
 - Only the orchestrator delegates, to one specialist at a time in this checkout. Use a worktree only
   when backend and frontend run in parallel, and never run two backend test suites at once: they
-  share one test database.
+  share one test database. `designer` may run beside another: it writes nothing in the repo.
 - An agent that compacts its context mid-task was given too much: split the task and say so in the PR.
 
 ## Conventions

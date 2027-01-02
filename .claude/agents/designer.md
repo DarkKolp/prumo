@@ -34,12 +34,13 @@ when it leaves open what a screen must do, stop and return the question. How it 
   on that canvas.
 - **Use invented examples**: no real names, tasks, prices or measures.
 - Text is in Portuguese from Portugal, with the words the brief gives for each thing.
-- Unless the brief says otherwise, each screen has a phone version at 390px and a desktop version at
+- Unless the brief says otherwise, each screen has a phone version at 375px and a desktop version at
   1280px, on two pages named `Telemóvel` and `Computador`, with the same number in both titles.
 - Design what the brief lists and nothing beside it. Show the states that change the layout: empty,
   long text, an error with the typed text kept.
 - It must be buildable with plain CSS and no new package. Name colours and sizes as CSS variables, with
-  a light and a dark value, in one place per file.
+  a light and a dark value, in one place per file. Keep the names in `globals.css`, and list every new
+  or changed one under Decisions.
 - It is a tool used many times a day, often with one hand: what matters most is read first, the common
   action takes one tap, and a target is at least 44px.
 - Text has a contrast of 4.5:1 or more, and nothing is told by colour alone.
