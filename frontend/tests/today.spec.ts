@@ -145,7 +145,7 @@ test("a tick and an untick show at once, are sent and survive a reload", async (
 	request,
 }) => {
 	const pots = task("Regar os vasos", { time: "18:00:00" });
-	const step = task("Arrumar a mesa", { routine_id: 1 });
+	const step = task("Arrumar a mesa", { routine_id: 1, time: "21:30:00" });
 	const { sent } = await open(page, request, {
 		tasks: [
 			pots,
@@ -164,15 +164,21 @@ test("a tick and an untick show at once, are sent and survive a reload", async (
 	await expect(fold(page, "1 feita")).toBeVisible();
 	await expect(page.getByText("Pagar a água")).toBeHidden();
 
+	await expect(card(page, "Rotinas")).toContainText("21:30");
+	const saving = page.getByText("A guardar…");
 	const slow = await hold(page, "**/api/tasks/*");
 	await button(page, "Concluir: Regar os vasos").click();
+	// A quick save says nothing: only after a second.
+	await expect(saving).toBeHidden();
 	// Nothing has been answered yet.
 	await expect(rings(page).first()).toContainText("2/3");
 	await expect(bars(page)).toHaveAccessibleName(/hoje 2 de 3$/);
 	await expect(fold(page, "2 feitas")).toBeVisible();
 	await button(page, "Concluir: Arrumar a mesa").click();
 	await expect(card(page, "Rotinas")).toContainText("1 de 2 passos");
+	await expect(saving).toBeVisible();
 	slow.release();
+	await expect(saving).toHaveCount(0);
 	await expect.poll(sent).toEqual([
 		{ method: "PATCH", path: `/tasks/${pots.id}`, body: { done: true } },
 		{ method: "PATCH", path: `/tasks/${step.id}`, body: { done: true } },
@@ -332,11 +338,30 @@ test('"Para hoje" moves an old task, "Prolongar" adds 28 days across the year', 
 	await expect(card(page, "Por resolver")).toHaveCount(0);
 });
 
+test('"Prolongar" leaves alone a repetition already extended elsewhere', async ({
+	page,
+	request,
+}) => {
+	const bins = task("Pôr o lixo", { day: "2027-01-07", series_id: "invented" });
+	const { sent } = await open(page, request, {
+		tasks: [bins],
+		ending: [bins.id],
+		// The series now runs past the copy on screen.
+		repetitions: { [bins.id]: { weekdays: [3], until: "2027-02-04" } },
+	});
+	await fold(page, "Acaba em breve").click();
+	await button(page, "Prolongar: Pôr o lixo").click();
+	await expect(
+		page.getByText("A repetição já tinha mudado, ficou como está: Pôr o lixo"),
+	).toBeVisible();
+	expect(await sent()).toEqual([]);
+});
+
 test('habits: one more, two quick taps make two, "−" is off at zero', async ({
 	page,
 	request,
 }) => {
-	const { sent } = await open(page, request, {
+	const { world, save, sent } = await open(page, request, {
 		routines: [
 			habit(1, "Água", 8, "copos"),
 			routine(2, "Leitura", { target: 20, unit: "páginas", step: 10 }),
@@ -376,6 +401,19 @@ test('habits: one more, two quick taps make two, "−" is off at zero', async ({
 	await page.reload();
 	await expect(habits).toContainText("0 de 20 páginas");
 	await expect(button(page, "Menos 10: Leitura")).toBeDisabled();
+
+	// Less than a step left: only what there is leaves.
+	await save({ ...world, counts: { [`2:${DAY}`]: 5 } });
+	await page.reload();
+	await button(page, "Menos 10: Leitura").click();
+	await expect.poll(sent).toEqual([
+		{
+			method: "POST",
+			path: "/routines/2/count",
+			body: { day: DAY, delta: -5 },
+		},
+	]);
+	await expect(habits).toContainText("0 de 20 páginas");
 });
 
 test('a new account has "Nada para hoje." and nothing else', async ({
@@ -486,22 +524,37 @@ test("a late answer of /today does not undo a tap", async ({
 	await expect(fold(page, "1 feita")).toBeVisible();
 });
 
-test("an answer that lands while a tap is on its way does not undo it", async ({
+test("a day that already has a tap on its way does not count it twice", async ({
 	page,
 	request,
 }) => {
-	await open(page, request, { tasks: [task("Comprar pilhas")] });
+	const { asked } = await open(page, request, {
+		routines: [habit(1, "Água", 8, "copos")],
+	});
+	const habits = card(page, "Hábitos");
 	const day = await hold(page, "**/api/today");
 	await comeBack(page);
 	await expect.poll(day.count).toBe(1);
-	const slow = await hold(page, "**/api/tasks/*");
-	await button(page, "Concluir: Comprar pilhas").click();
-	const old = page.waitForResponse("**/api/today");
+	// The API saves the tap at once; only its answer is held.
+	let release = () => {};
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/api/routines/*/count", async (route) => {
+		const saved = await route.fetch();
+		await held;
+		await route.fulfill({ response: saved });
+	});
+	await button(page, "Mais 1: Água").click();
+	await expect.poll(async () => (await asked()).length).toBe(1);
+	const fresh = page.waitForResponse("**/api/today");
 	day.release();
-	await (await old).finished();
+	await (await fresh).finished();
+	// Nothing on screen should change, so there is nothing to wait for.
 	await page.waitForTimeout(500);
-	await expect(rings(page).first()).toContainText("1/1");
-	slow.release();
+	await expect(habits).toContainText("1 de 8 copos");
+	release();
+	await expect(habits).toContainText("1 de 8 copos");
 });
 
 test("coming back to the page brings new data without wiping the screen", async ({
@@ -518,6 +571,44 @@ test("coming back to the page brings new data without wiping the screen", async 
 	await expect(page.getByText("A carregar…")).toHaveCount(0);
 	slow.release();
 	await expect(card(page, "Tarefas")).toContainText("Regar os vasos");
+});
+
+test("past midnight it asks each minute until the API turns the day too", async ({
+	page,
+	request,
+}) => {
+	const next = "2027-01-05";
+	const first = task("Comprar pilhas", { day: next });
+	const { world, save } = await open(
+		page,
+		request,
+		{ tasks: [first] },
+		`${DAY}T23:59:50Z`,
+	);
+	let asks = 0;
+	page.on("request", (one) => {
+		if (one.url().endsWith("/api/today")) asks++;
+	});
+	// Midnight here, and the API still says Monday.
+	await page.clock.setFixedTime(`${next}T00:00:05Z`);
+	await expect.poll(() => asks, { timeout: 10_000 }).toBeGreaterThan(0);
+	await page.waitForLoadState("networkidle");
+	await expect(page.getByRole("main")).toContainText("segunda, 4 de janeiro");
+
+	await save({ ...world, day: next });
+	await page.clock.setFixedTime(`${next}T00:01:05Z`);
+	await expect(page.getByRole("main")).toContainText("terça, 5 de janeiro", {
+		timeout: 10_000,
+	});
+	await page.waitForLoadState("networkidle");
+	const before = asks;
+	await page.clock.setFixedTime(`${next}T00:02:05Z`);
+	// The line shows the clock has ticked.
+	await expect(card(page, "Tarefas")).toContainText("agora, 0:02", {
+		timeout: 10_000,
+	});
+	await page.waitForTimeout(500);
+	expect(asks).toBe(before);
 });
 
 test.describe("with the browser in another time zone", () => {
@@ -587,11 +678,16 @@ test("seven days across a Monday: habits join two weeks, bars count tasks withou
 			space_id: space,
 			routine_id: routineId,
 		});
+	// A space the person has since left: its history answers 404.
+	await page.route(/\/api\/(tasks|routines)\?space_id=3&/, (route) =>
+		answer(route, 404, { detail: "Invented" }),
+	);
 	await open(
 		page,
 		request,
 		{
 			day,
+			spaces: [...spaces, { id: 3, name: "Antiga", kind: "shared" }],
 			tasks: [
 				done("2026-12-30", MINE),
 				done("2026-12-31", MINE),
