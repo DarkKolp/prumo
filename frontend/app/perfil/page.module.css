@@ -52,6 +52,7 @@
 
 	.account {
 		display: grid;
+		align-content: start;
 		gap: 16px;
 		grid-area: 2 / 2;
 		padding: 16px 18px;

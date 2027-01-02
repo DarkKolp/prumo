@@ -71,6 +71,7 @@ async function load(
 			const spaces = await ok(api.GET("/spaces"));
 			// Another tab may have signed in someone else while this one waited.
 			const now = await supabase.auth.getSession();
+			if (isAuthRetryableFetchError(now.error)) throw now.error;
 			const same = now.data.session?.user.id === userId;
 			show(same ? { name: "in", userId, email, spaces } : ENDED);
 		}
