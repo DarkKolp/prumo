@@ -520,13 +520,6 @@
 	);
 }
 
-.days .today,
-.cols .today,
-.cols .today b {
-	font-weight: 700;
-	color: var(--hoje-txt);
-}
-
 :where(.days) .today i {
 	box-shadow:
 		0 0 0 2px var(--card),
@@ -548,6 +541,14 @@
 	margin-bottom: 4px;
 	font-size: 13px;
 	color: var(--fg);
+}
+
+/* After the rule above, which would take the orange off today's number. */
+.days .today,
+.cols .today,
+.page .cols .today b {
+	font-weight: 700;
+	color: var(--hoje-txt);
 }
 
 .cols i {
@@ -586,6 +587,17 @@
 .messages p,
 .messages div[role="alert"] {
 	box-shadow: var(--shadow);
+}
+
+/* Only a slow save is worth a word: a quick one is gone before this shows. */
+.saving {
+	animation: appear 0s 1s backwards;
+}
+
+@keyframes appear {
+	from {
+		visibility: hidden;
+	}
 }
 
 @media (min-width: 900px) {

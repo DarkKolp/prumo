@@ -16,7 +16,8 @@ type Change = (day: Day) => Day;
 export type Act = (
 	change: Change,
 	send: () => Promise<unknown>,
-	success?: string,
+	/** Read once it is saved: only `send` knows what it did. */
+	success?: () => string,
 ) => void;
 
 /* Dates. An ISO day is read as UTC midnight, so no time zone can move it. */
@@ -132,6 +133,12 @@ export const addCount =
 
 /* Loading and saving. */
 
+// A space the person was removed from answers 404: the others still count.
+function gone(error: unknown) {
+	if (error instanceof ApiError && error.status === 404) return [];
+	throw error;
+}
+
 async function loadHistory(
 	day: string,
 	spaces: Schemas["SpaceOut"][],
@@ -145,7 +152,7 @@ async function loadHistory(
 							query: { space_id: id, start: addDays(day, -6), end: day },
 						},
 					}),
-				),
+				).catch(gone),
 			),
 		),
 		Promise.all(
@@ -154,7 +161,7 @@ async function loadHistory(
 					api.GET("/routines", {
 						params: { query: { space_id: id, day: addDays(day, -7) } },
 					}),
-				),
+				).catch(gone),
 			),
 		),
 	]);
@@ -178,7 +185,11 @@ let queue = Promise.resolve();
  * What is on screen is the last answer of the API plus the taps still on their way.
  * Once none is, everything is asked again, so rings and bars agree with the server.
  */
-export function useToday(spaces: Schemas["SpaceOut"][], date: string) {
+export function useToday(
+	spaces: Schemas["SpaceOut"][],
+	date: string,
+	time: string,
+) {
 	const [server, setServer] = useState<Day>();
 	const [changes, setChanges] = useState<Change[]>([]);
 	const [history, setHistory] = useState<History | "failed">();
@@ -223,6 +234,12 @@ export function useToday(spaces: Schemas["SpaceOut"][], date: string) {
 		load();
 	}, [load, date]);
 
+	// A device clock ahead of the API's: ask again each minute until the API turns too.
+	const behind = server && server.day !== date ? time : "";
+	useEffect(() => {
+		if (behind) load();
+	}, [load, behind]);
+
 	useEffect(() => {
 		const back = () => {
 			if (document.visibilityState === "visible") load();
@@ -241,7 +258,7 @@ export function useToday(spaces: Schemas["SpaceOut"][], date: string) {
 			try {
 				await send();
 				setServer((day) => day && change(day));
-				if (success) setMessage({ error: false, text: success });
+				if (success) setMessage({ error: false, text: success() });
 			} catch (error) {
 				setMessage({ error: true, text: failure(error) });
 			}
@@ -251,5 +268,6 @@ export function useToday(spaces: Schemas["SpaceOut"][], date: string) {
 	};
 
 	const data = server && changes.reduce((day, change) => change(day), server);
-	return { data, history, stale, message, act, load };
+	const saving = changes.length > 0;
+	return { data, history, stale, message, saving, act, load };
 }

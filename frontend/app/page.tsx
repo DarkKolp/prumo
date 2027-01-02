@@ -71,7 +71,11 @@ export default function Today() {
 	const { spaces } = useAccount();
 	const [date, time] = useClock().split(" ");
 	const wide = useWide();
-	const { data, history, stale, message, act, load } = useToday(spaces, date);
+	const { data, history, stale, message, saving, act, load } = useToday(
+		spaces,
+		date,
+		time,
+	);
 	// A routine with nothing to do today is not shown.
 	const routines =
 		data?.routines.filter((r) => r.target === null && r.total > 0) ?? [];
@@ -128,6 +132,12 @@ export default function Today() {
 						</p>
 					) : null}
 				</div>
+				{/* No live role: a screen reader must not hear it at every tap. */}
+				{saving && !message?.error ? (
+					<p className={`${ui.notice} ${styles.saving}`}>
+						<span>A guardar…</span>
+					</p>
+				) : null}
 				{message?.error ? (
 					<p role="alert" className={`${ui.notice} ${ui.error}`}>
 						<Icon name="warning" />

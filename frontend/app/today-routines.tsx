@@ -8,6 +8,7 @@ import {
 	addDays,
 	type Day,
 	type History,
+	hour,
 	type Routine,
 	weekday,
 } from "./today-data";
@@ -67,6 +68,11 @@ function Steps({
 						<div className={ui.tx}>
 							<b>{task.title}</b>
 						</div>
+						{task.time ? (
+							<span className={task.done ? styles.soft : styles.end}>
+								{hour(task.time)}
+							</span>
+						) : null}
 					</li>
 				))}
 			</ul>
@@ -126,8 +132,9 @@ export function Habits({
 						return { date, value: Math.min(count / total, 1) };
 					});
 					// "−" takes what there is: the count never goes below zero.
-					const count = (delta: number) =>
-						act(addCount(id, Math.max(delta, -done)), () =>
+					const count = (asked: number) => {
+						const delta = Math.max(asked, -done);
+						act(addCount(id, delta), () =>
 							ok(
 								api.POST("/routines/{routine_id}/count", {
 									params: { path: { routine_id: id } },
@@ -135,6 +142,7 @@ export function Habits({
 								}),
 							),
 						);
+					};
 					return (
 						<li key={id} className={styles.habit}>
 							<div className={ui.tx}>

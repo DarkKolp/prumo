@@ -336,6 +336,7 @@ function Ending({
 	}, [task.id]);
 
 	function extend() {
+		let said = `Prolongada por 4 semanas: ${task.title}`;
 		act(
 			(day) => ({
 				...day,
@@ -345,6 +346,12 @@ function Ending({
 				const now = await ok(
 					api.GET("/tasks/{task_id}/repetition", { params: { path } }),
 				);
+				// `until` is the day of the series' last copy. Not this one: the series
+				// changed elsewhere, and writing it again would remake edited copies.
+				if (now.until !== task.day) {
+					said = `A repetição já tinha mudado, ficou como está: ${task.title}`;
+					return;
+				}
 				await ok(
 					api.PUT("/tasks/{task_id}/repetition", {
 						params: { path },
@@ -352,7 +359,7 @@ function Ending({
 					}),
 				);
 			},
-			`Prolongada por 4 semanas: ${task.title}`,
+			() => said,
 		);
 	}
 
