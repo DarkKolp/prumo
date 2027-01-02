@@ -12,6 +12,7 @@ LangGraph. Run every command from `backend/`, through `uv run`.
 | Fix what ruff can | `uv run ruff check --fix . && uv run ruff format .` |
 | Tests, before calling anything done | `uv run pytest` |
 | Run the app | `uv run uvicorn app.main:app --reload --port 8001` |
+| Run the app with a test account, no Supabase needed | `uv run uvicorn scripts.dev_login:app --reload --port 8001` |
 | Save the API schema, after changing an endpoint or a schema | `uv run python -m scripts.openapi` |
 | Test the guard hook | `uv run pytest ../.claude/hooks` |
 

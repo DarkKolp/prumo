@@ -125,7 +125,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Then open <http://localhost:3000>. The browser calls `/api/...` on Next.js, which passes the request to
+Then open <http://localhost:3000>. To sign in without a Supabase account, start the API with
+`uv run uvicorn scripts.dev_login:app --reload --port 8001` instead. It accepts any `@example.com`
+address with the password `prumo-dev`, on this machine and on the `prumo_dev` database only.
+
+The browser calls `/api/...` on Next.js, which passes the request to
 the API. To use an API at another address, set `API_URL` when you start it. `pnpm build` and
 `pnpm start` stop without `API_URL`.
 
@@ -317,7 +321,8 @@ backend/
     static/       the web page
   alembic/        database migrations
   scripts/        update-live.sh: updates the live copy after a merge; rehearse_migration.py: tries the
-                  migrations on a copy of the data; openapi.py: writes openapi.json
+                  migrations on a copy of the data; openapi.py: writes openapi.json; dev_login.py: runs the
+                  app with a test login
   tests/          pytest suite (real Postgres, separate test database)
   compose.yaml    Postgres
   compose.live.yaml  the live copy: API, ngrok tunnel and daily backup
@@ -330,7 +335,7 @@ frontend/
   tests/          browser tests
 .github/        GitHub Actions: runs the checks and the tests
 AGENTS.md       how AI agents build this app: the loop, its limits and who merges
-.claude/        settings and the guard hook that stops agents from risky commands
+.claude/        settings, skills and the guard hook that stops agents from risky commands
 ```
 
 ## Design notes
