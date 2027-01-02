@@ -33,20 +33,21 @@ const user = {
 async function fakeSupabase(
 	target: Page | BrowserContext,
 	tokenFor: (email?: string) => string = () => TOKEN,
+	person = user,
 ) {
 	const asked: URL[] = [];
 	await target.route(`${SUPABASE}/**`, (route) => {
 		const url = new URL(route.request().url());
 		asked.push(url);
 		if (url.pathname.endsWith("/logout")) return answer(route, 204);
-		if (url.pathname.endsWith("/user")) return answer(route, 200, user);
+		if (url.pathname.endsWith("/user")) return answer(route, 200, person);
 		return answer(route, 200, {
 			access_token: tokenFor(route.request().postDataJSON()?.email),
 			refresh_token: "invented-refresh-token",
 			token_type: "bearer",
 			expires_in: 3600,
 			expires_at: Math.floor(Date.now() / 1000) + 3600,
-			user,
+			user: person,
 		});
 	});
 	return asked;
@@ -140,8 +141,8 @@ test("signing in lists the spaces, a reload keeps them, and nothing goes elsewhe
 
 	await signIn(page);
 	await expect(page.getByRole("listitem")).toHaveText([
-		"Casa da Praia",
-		/^Horta/,
+		"Casa da PraiaOutras pessoas também veem",
+		/^Horta(abobrinha){12}Só tu vês$/,
 	]);
 	await page.reload();
 	await expect(signedIn(page)).toBeVisible();
@@ -345,7 +346,9 @@ for (const [name, status, body] of [
 		expect(await stored(page)).toContain(people.rui.token);
 
 		rui.release();
-		await expect(page.getByRole("listitem")).toHaveText([people.rui.space]);
+		await expect(page.getByRole("listitem")).toHaveText([
+			`${people.rui.space}Só tu vês`,
+		]);
 		await expect(page.locator("body")).not.toHaveAttribute("data-leaked");
 		expect(await stored(page)).toContain(people.rui.token);
 	});
@@ -369,3 +372,38 @@ test('"Sair" holds "Entrar" until the session is gone, even with Supabase unreac
 	expect(await stored(page)).toBeNull();
 	await expect(alert(page)).toHaveCount(0);
 });
+
+test("Perfil shows who signed in and is marked as the current page", async ({
+	page,
+}) => {
+	await fakeSupabase(page);
+	await signIn(page);
+	await expect(page).toHaveURL("/perfil");
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Perfil" }),
+	).toBeVisible();
+	await expect(page.getByRole("main")).toContainText(
+		"Entraste comorita@example.com",
+	);
+	await expect(
+		page
+			.getByRole("navigation", { name: "Principal" })
+			.getByRole("link", { name: "Perfil" }),
+	).toHaveAttribute("aria-current", "page");
+});
+
+for (const width of [375, 1280]) {
+	test(`a very long email and space name cause no sideways scroll at ${width}px`, async ({
+		page,
+	}) => {
+		const email = `${"abobrinha".repeat(12)}@example.com`;
+		await page.setViewportSize({ width, height: 812 });
+		await fakeSupabase(page, undefined, { ...user, email });
+		await signIn(page);
+		await expect(page.getByText(email)).toBeVisible();
+		await expect(page.getByText(/^Horta(abobrinha){12}$/)).toBeVisible();
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBeLessThanOrEqual(width);
+	});
+}
