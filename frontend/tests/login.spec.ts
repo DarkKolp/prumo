@@ -548,3 +548,28 @@ test("two tabs: someone else signing in while the spaces are on their way", asyn
 	await endedForAna(page);
 	expect(await stored(second)).toContain(people.rui.token);
 });
+
+test("a connection lost while the spaces are on their way keeps the session", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await fakeSupabase(page);
+	const spaces = hold();
+	await page.route("**/api/spaces", async (route) => {
+		await spaces.held;
+		await route.continue();
+	});
+	await page.goto("/");
+	const asked = page.waitForRequest("**/api/spaces");
+	await submit(page);
+	await asked;
+	// The read after the answer finds an expired session and cannot refresh it.
+	await expire(page);
+	await page.route(`${SUPABASE}/**`, (route) => route.abort());
+	spaces.release();
+	await expect(async () => {
+		await page.clock.runFor(5000);
+		await expect(alert(page)).toHaveText(UNREACHABLE, { timeout: 100 });
+	}).toPass({ timeout: 10_000 });
+	expect(await stored(page)).toContain("invented-refresh-token");
+});
