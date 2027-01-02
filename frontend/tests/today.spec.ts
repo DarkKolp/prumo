@@ -207,7 +207,7 @@ test("a tick that fails goes back and says so, a step too", async ({
 }) => {
 	await open(page, request, {
 		tasks: [task("Regar os vasos"), task("Arrumar a mesa", { routine_id: 1 })],
-		routines: [routine(1, "Noite")],
+		routines: [routine(1, "Noite"), habit(2, "Água", 8, "copos")],
 	});
 	for (const [title, ring] of [
 		["Regar os vasos", 0],
@@ -226,6 +226,17 @@ test("a tick that fails goes back and says so, a step too", async ({
 		await expect(button(page, `Concluir: ${title}`)).toBeVisible();
 		await page.unroute("**/api/tasks/*");
 	}
+	const broken = await hold(page, "**/api/routines/*/count", (route) =>
+		answer(route, 500, { detail: "Invented" }),
+	);
+	await button(page, "Mais 1: Água").click();
+	await expect(card(page, "Hábitos")).toContainText("1 de 8 copos");
+	await expect(alert(page)).toHaveCount(0);
+	broken.release();
+	await expect(alert(page)).toHaveText(
+		"Não consegui guardar. Ficou como estava.",
+	);
+	await expect(card(page, "Hábitos")).toContainText("0 de 8 copos");
 });
 
 test('"Para hoje" moves an old task, "Prolongar" adds 28 days across the year', async ({
@@ -264,6 +275,21 @@ test('"Para hoje" moves an old task, "Prolongar" adds 28 days across the year', 
 	await expect(fold(page, "Ficou para trás")).toHaveText("Ficou para trás1");
 	await expect(button(page, "Para hoje: Levar o vidro")).toHaveCount(0);
 
+	const gone = await hold(page, "**/api/tasks/*", (route) =>
+		answer(route, 404, { detail: "Invented" }),
+	);
+	await fold(page, "Ficou para trás").click();
+	await button(page, "Para hoje: Levar o vidro").click();
+	await expect(card(page, "Tarefas")).toContainText("Levar o vidro");
+	gone.release();
+	await expect(alert(page)).toHaveText(
+		"Já não existe, ou deixaste de ter acesso.",
+	);
+	await expect(card(page, "Tarefas")).not.toContainText("Levar o vidro");
+	await expect(fold(page, "Ficou para trás")).toHaveText("Ficou para trás1");
+	await page.unroute("**/api/tasks/*");
+
+	// The group left and came back, closed.
 	await fold(page, "Ficou para trás").click();
 	await expect(page.getByText("era sexta, 18 dez")).toBeVisible();
 	await button(page, "Para hoje: Levar o vidro").click();
@@ -342,8 +368,9 @@ test('habits: one more, two quick taps make two, "−" is off at zero', async ({
 	await expect(habits).toContainText("20 de 20 páginas, cumprido");
 	await expect(rings(page)).toHaveText(["1/250%Hábitos1 de 2falta 1"]);
 	await button(page, "Menos 10: Leitura").click();
-	await button(page, "Menos 10: Leitura").click();
+	await button(page, "Menos 10: Leitura").press("Enter");
 	await expect(button(page, "Menos 10: Leitura")).toBeDisabled();
+	await expect(button(page, "Mais 10: Leitura")).toBeFocused();
 	await expect.poll(async () => (await sent()).length).toBe(7);
 	expect((await sent())[6].body).toEqual({ day: DAY, delta: -10 });
 	await page.reload();
@@ -740,11 +767,17 @@ test("a tap on its way survives a visit to Perfil", async ({
 	});
 	const slow = await hold(page, "**/api/tasks/*");
 	await button(page, "Concluir: Comprar pilhas").click();
+	let days = 0;
+	page.on("request", (one) => {
+		if (one.url().endsWith("/api/today")) days++;
+	});
 	await page.getByRole("link", { name: "Perfil" }).click();
 	await page.getByRole("link", { name: "Hoje" }).click();
-	await expect(card(page, "Tarefas")).toBeVisible();
+	await expect(page.getByText("A carregar…")).toBeVisible();
+	// Nothing should be asked, so there is nothing to wait for.
+	await page.waitForTimeout(500);
+	expect(days).toBe(0);
 	slow.release();
-	await expect.poll(async () => (await asked()).length).toBe(1);
-	// Saved on the server, so the page must not go on showing it as to do.
 	await expect(rings(page).first()).toContainText("1/1");
+	expect((await asked()).length).toBe(1);
 });
