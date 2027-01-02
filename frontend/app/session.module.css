@@ -16,7 +16,6 @@
 
 /* The frame: tabs at the bottom on a phone, a bar on the left on a desktop. */
 .frame {
-	--tabs-h: calc(64px + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
@@ -30,7 +29,7 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	align-items: center;
-	height: var(--tabs-h);
+	height: calc(64px + env(safe-area-inset-bottom));
 	padding-bottom: env(safe-area-inset-bottom);
 	border-top: 1px solid var(--hair);
 	background: var(--card);
@@ -71,7 +70,9 @@
 
 /* The login: the thread falls through the parts of the app into the weight. */
 .door {
+	max-width: 480px;
 	min-height: 100dvh;
+	margin-inline: auto;
 }
 
 .thread {
@@ -198,7 +199,6 @@
 
 @media (min-width: 900px) {
 	.frame {
-		--tabs-h: 0px;
 		display: grid;
 		grid-template-columns: 200px minmax(0, 1fr);
 		grid-template-rows: minmax(100dvh, auto);
@@ -254,10 +254,14 @@
 		color: var(--hoje);
 		fill: var(--hoje);
 	}
+}
 
+/* Two columns only where "Prumo" stays big beside the form. */
+@media (min-width: 1100px) {
 	.door {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 500px;
+		max-width: none;
 	}
 
 	.thread {
@@ -312,12 +316,14 @@
 	}
 
 	.word h1 {
-		font-size: min(124px, 9.7vw);
+		/* What is left of the 500px panel and the 264px start, over the word's width. */
+		font-size: min(124px, calc((100vw - 788px) / 3.61));
 	}
 
 	.word p {
 		margin-top: 20px;
 		font-size: 20px;
+		text-wrap: balance;
 	}
 
 	.gate {

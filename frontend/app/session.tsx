@@ -38,7 +38,12 @@ export const useAccount = () => use(AccountContext);
 type View =
 	| { name: "loading" }
 	| { name: "form"; error?: string; wrong?: boolean; sending?: boolean }
-	| { name: "in"; email: string; spaces: Schemas["SpaceOut"][] }
+	| {
+			name: "in";
+			userId: string;
+			email: string;
+			spaces: Schemas["SpaceOut"][];
+	  }
 	| { name: "unreachable" }
 	| { name: "unconfigured" };
 
@@ -62,9 +67,12 @@ async function load(
 		} else if (!data.session) {
 			show({ name: "form" });
 		} else {
-			const email = data.session.user.email ?? "";
+			const { id: userId, email = "" } = data.session.user;
 			const spaces = await ok(api.GET("/spaces"));
-			show({ name: "in", email, spaces });
+			// Another tab may have signed in someone else while this one waited.
+			const now = await supabase.auth.getSession();
+			const same = now.data.session?.user.id === userId;
+			show(same ? { name: "in", userId, email, spaces } : ENDED);
 		}
 	} catch (error) {
 		// A refused session is ended where every call is made, in lib/api.ts.
@@ -89,9 +97,18 @@ export function Session({ children }: { children: React.ReactNode }) {
 				}
 				// Subscribed before the stored session is read, so a refused refresh
 				// is heard. A form already on screen stays as it is.
-				const { data } = supabase.auth.onAuthStateChange((event) => {
+				const { data } = supabase.auth.onAuthStateChange((event, session) => {
 					if (event === "SIGNED_OUT") {
 						setView((view) => (view.name === "form" ? view : ENDED));
+					}
+					// Tabs share one stored session: someone else may sign in on another.
+					// The same person, or a tab coming back, also says SIGNED_IN.
+					if (event === "SIGNED_IN") {
+						setView((view) =>
+							view.name === "in" && view.userId !== session?.user.id
+								? ENDED
+								: view,
+						);
 					}
 				});
 				unsubscribe = () => data.subscription.unsubscribe();
