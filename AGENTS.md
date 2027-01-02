@@ -63,6 +63,9 @@ One contract covers a module: its API and its pages, with acceptance commands fo
 approves it once and still merges each PR. Each brief says which PR of the contract it is for: the
 parts that belong to the other PRs are not missing work.
 
+New pages are designed before they are built: `designer` draws them and Nuno approves them. It can
+happen while the API is being built.
+
 | Checkpoint | Who | Evidence needed to pass | On failure |
 |---|---|---|---|
 | 1. Contract | orchestrator and Nuno | Goal, acceptance commands with expected results, what is out of scope, stop condition. Nuno says yes | Ask again |
@@ -91,6 +94,7 @@ parts that belong to the other PRs are not missing work.
 | orchestrator | `.github/`, `.claude/`, docs and instruction files |
 | `backend` | `backend/`, except `backend/tests/` |
 | `backend-tester` | `backend/tests/` |
+| `designer` | a Claude Design canvas, nothing in the repo |
 | `frontend` | `frontend/`, except `frontend/tests/` and `frontend/playwright.config.ts` |
 | `frontend-tester` | `frontend/tests/`, `frontend/playwright.config.ts` |
 | `reviewer` | nothing |
@@ -101,7 +105,7 @@ parts that belong to the other PRs are not missing work.
 - **Report:** what changed, each check with its result line, open risks. No pasted logs.
 - Only the orchestrator delegates, to one specialist at a time in this checkout. Use a worktree only
   when backend and frontend run in parallel, and never run two backend test suites at once: they
-  share one test database.
+  share one test database. `designer` may run beside another: it writes nothing in the repo.
 - An agent that compacts its context mid-task was given too much: split the task and say so in the PR.
 
 ## Conventions
