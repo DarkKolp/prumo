@@ -28,7 +28,8 @@ wherever a step says contract. The PR says it was the short path and why behavio
    - Before the contract promises how a framework or a tool behaves, try it in a scratch folder.
 4. After Nuno's yes, `git switch -c type/short-name`.
 
-**New pages** (only in a session of the Claude desktop app): before step 2 of their PR:
+**New pages** (needs a session of the Claude desktop app: in any other, stop and tell Nuno), before step 2
+of their PR:
 
 1. Start `designer` with what each screen must do and show, the words of the glossary, the canvas (a
    private link) and a scratch folder.
